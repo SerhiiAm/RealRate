@@ -80,6 +80,9 @@ Migrations are not applied automatically here. After pulling new code, run
   otherwise `401`.
 - Open to everyone: registration, login, refresh, logout and API docs
   (`/api/docs/`, `/api/schema/`).
+- Browser pages may call the API only from allowed frontend addresses (CORS):
+  by default the local frontend dev server `http://localhost:5173` and
+  `http://127.0.0.1:5173`; others are set in `DJANGO_CORS_ALLOWED_ORIGINS`.
 
 ## Errors
 
