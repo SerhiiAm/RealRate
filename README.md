@@ -17,6 +17,7 @@ Not yet: profile (`/me`).
 - djangorestframework-simplejwt (JWT authentication)
 - Argon2 (password hashing)
 - WhiteNoise (static files)
+- Celery + Redis (background jobs: sending emails)
 - drf-spectacular (Swagger API docs)
 - pytest + pytest-django (tests)
 - Black (formatter), Ruff (linter)
@@ -44,23 +45,28 @@ Not yet: profile (`/me`).
 Useful commands:
 
 ```
-docker compose logs -f web   # Django logs
-docker compose down          # stop (data is kept)
-docker compose down -v       # stop and DELETE database and uploaded files
+docker compose logs -f web      # Django logs
+docker compose logs -f worker   # background jobs (emails) logs
+docker compose down             # stop (data is kept)
+docker compose down -v          # stop and DELETE database and uploaded files
 ```
 
-Code changes are picked up automatically, no restart needed.
+Code changes are picked up automatically by `web`. The `worker` does NOT
+reload: after changing code it runs, use `docker compose restart worker`.
 After pulling new migrations: `docker compose exec web python manage.py migrate`.
 After changing dependencies, rebuild: `docker compose up -d --build`.
 
 ## Run without Docker (IDE)
 
-The database still runs in Docker:
+The database and Redis still run in Docker:
 
 ```
-docker compose up -d db
+docker compose up -d db redis
 poetry install
 ```
+
+Emails are sent only while a worker runs: `docker compose up -d worker`
+(it uses the same Redis as Django from the IDE).
 
 Django does not read `.env` by itself — load it in your IDE
 (PyCharm: Run Configuration → Paths to ".env" files).
@@ -182,6 +188,19 @@ Server errors (`500`) and unknown URLs (`404`) are not in this format.
   in again.
 
 API endpoints are documented in Swagger: http://localhost:8000/api/docs/
+
+## Emails
+
+- Emails are sent in the background by the `worker`, the API answer doesn't
+  wait for the mail server.
+- Without `EMAIL_HOST` in `.env` nothing is sent: the email (with its links)
+  is printed to `docker compose logs worker`. Locally that's the way to open
+  links from emails.
+- With `EMAIL_HOST` set, emails go through that SMTP server (settings in
+  `.env.example`).
+- If the mail server fails, sending is retried 5 times over about 5 minutes,
+  then the error is in the worker logs.
+- Nothing sends emails yet: email verification and password reset will.
 
 ## Tests
 

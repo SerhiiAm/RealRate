@@ -1,5 +1,21 @@
 import pytest
 
+from config.celery import app as celery_app
+
+
+@pytest.fixture(autouse=True)
+def celery_runs_tasks_immediately():
+    """Tests don't need Redis or a worker: .delay() runs the task right away.
+
+    Retries also run right away, without the pauses. An error that is left
+    after all retries is kept in the result: `send_email.delay(...).get()`
+    raises it. (task_eager_propagates is NOT used: with it Celery raises
+    Retry instead of running the retry.)
+    """
+    celery_app.conf.task_always_eager = True
+    yield
+    celery_app.conf.task_always_eager = False
+
 
 @pytest.fixture(autouse=True)
 def plain_static_storage(settings):

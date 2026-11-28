@@ -14,6 +14,8 @@ import os
 from datetime import timedelta
 from pathlib import Path
 
+from config.email import build_mailers
+
 # Build paths inside the project like this: BASE_DIR / 'subdir'.
 BASE_DIR = Path(__file__).resolve().parent.parent
 
@@ -166,11 +168,23 @@ MEDIA_ROOT = BASE_DIR / "media"
 # Email
 # https://docs.djangoproject.com/en/6.1/topics/email/#topic-email-configuration
 
-MAILERS = {
-    "default": {
-        "BACKEND": "django.core.mail.backends.console.EmailBackend",
-    },
-}
+# Empty EMAIL_HOST: emails are printed to the console (see config/email.py)
+MAILERS = build_mailers(os.environ)
+
+DEFAULT_FROM_EMAIL = os.environ.get(
+    "DEFAULT_FROM_EMAIL", "RealRate <noreply@localhost>"
+)
+
+
+# Celery (background jobs, see config/celery.py)
+# https://docs.celeryq.dev/en/stable/userguide/configuration.html
+
+CELERY_BROKER_URL = os.environ.get("CELERY_BROKER_URL", "redis://127.0.0.1:6379/0")
+# Tasks don't return anything we read later, so no result storage
+CELERY_TASK_IGNORE_RESULT = True
+# Console output (e.g. emails without EMAIL_HOST) is logged as INFO,
+# not WARNING (Celery's default), so it doesn't look like a problem
+CELERY_WORKER_REDIRECT_STDOUTS_LEVEL = "INFO"
 
 
 # Logging
