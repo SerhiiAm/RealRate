@@ -37,3 +37,22 @@ jobs:
           tags: |
             ${{ steps.meta.outputs.sha_tag }}
             ${{ steps.meta.outputs.develop_tag }}
+
+      - name: Generate GitHub App token
+        id: app_token
+        uses: actions/create-github-app-token@v2
+        with:
+          app-id: ${{ secrets.GH_APP_ID }}
+          private-key: ${{ secrets.GH_APP_PRIVATE_KEY }}
+          repositories: realrate-infrastructure
+
+      - name: Trigger EC2 deploy in infra repo
+        if: success()
+        env:
+          GH_TOKEN: ${{ steps.app_token.outputs.token }}
+        run: |
+          gh api \
+            --method POST \
+            -H "Accept: application/vnd.github+json" \
+            /repos/nikol-reukr/realrate-infrastructure/actions/workflows/deploy-develop.yml/dispatches \
+            -f ref=main
