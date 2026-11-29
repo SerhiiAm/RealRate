@@ -7,7 +7,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: PACKAGE VERSION\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-11-27 20:56+0100\n"
+"POT-Creation-Date: 2026-11-29 20:55+0100\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -19,6 +19,7 @@ msgstr ""
 "11 ? 0 : n % 1 == 0 && n % 10 >= 2 && n % 10 <= 4 && (n % 100 < 12 || n % "
 "100 > 14) ? 1 : n % 1 == 0 && (n % 10 ==0 || (n % 10 >=5 && n % 10 <=9) || "
 "(n % 100 >=11 && n % 100 <=14 )) ? 2: 3);\n"
+
 #: config/exceptions.py:18
 msgid "Invalid input"
 msgstr "Некоректні дані"
@@ -71,83 +72,107 @@ msgstr "Адміністратор"
 msgid "The Email field must be set"
 msgstr "Потрібно вказати email"
 
-#: users/models.py:44
+#: users/models.py:46
 msgid "Superuser must have role=admin."
 msgstr "Суперкористувач повинен мати role=admin."
 
-#: users/models.py:57
+#: users/models.py:59
 msgid "email address"
 msgstr "email"
 
-#: users/models.py:60
+#: users/models.py:62
 msgid "role"
 msgstr "роль"
 
-#: users/models.py:76
+#: users/models.py:69
+msgid "email verified"
+msgstr "email підтверджено"
+
+#: users/models.py:81
 msgid "A user with this email already exists."
 msgstr "Користувач із таким email уже існує."
 
-#: users/models.py:86
+#: users/models.py:91
 msgid "is_staff and is_superuser must match the role."
 msgstr "is_staff та is_superuser мають відповідати ролі."
 
-#: users/models.py:120
+#: users/models.py:125
 msgid "Exchanged for a new pair"
 msgstr "Обміняно на нову пару"
 
-#: users/models.py:121
+#: users/models.py:126
 msgid "Logged out"
 msgstr "Вихід з акаунта"
 
-#: users/models.py:122
+#: users/models.py:127
 msgid "Revoked after reuse was detected"
 msgstr "Відкликано після виявлення повторного використання"
 
-#: users/serializers.py:16
+#: users/serializers.py:17
 msgid ""
 "Name must be 2–20 characters, start with a letter and contain only letters, "
 "hyphens, or apostrophes"
-msgstr "Ім’я має містити 2–20 символів, починатися з літери й містити лише літери, дефіс або апостроф"
+msgstr ""
+"Ім’я має містити 2–20 символів, починатися з літери й містити лише літери, "
+"дефіс або апостроф"
 
-#: users/serializers.py:20
+#: users/serializers.py:21
 msgid ""
 "Last name must be 2–20 characters, start with a letter and contain only "
 "letters, hyphens, or apostrophes"
-msgstr "Прізвище має містити 2–20 символів, починатися з літери й містити лише літери, дефіс або апостроф"
+msgstr ""
+"Прізвище має містити 2–20 символів, починатися з літери й містити лише "
+"літери, дефіс або апостроф"
 
-#: users/serializers.py:23
+#: users/serializers.py:24
 msgid "This email is already registered"
 msgstr "Цей email уже зареєстровано"
 
-#: users/serializers.py:27
+#: users/serializers.py:28
 msgid "Invalid email or password"
 msgstr "Неправильний email або пароль"
 
-#: users/serializers.py:66
+#: users/serializers.py:29
+msgid "Please confirm your email"
+msgstr "Підтвердіть email"
+
+#: users/serializers.py:68
 msgid "Refresh token is required"
 msgstr "Потрібен refresh-токен"
 
-#: users/serializers.py:73 users/serializers.py:110
+#: users/serializers.py:76 users/serializers.py:128 users/serializers.py:146
 msgid "Email is required"
 msgstr "Вкажіть email"
 
-#: users/serializers.py:79 users/serializers.py:131
+#: users/serializers.py:83 users/serializers.py:167
 msgid "Password is required"
 msgstr "Вкажіть пароль"
 
-#: users/serializers.py:116
+#: users/serializers.py:118
+msgid "uid is required"
+msgstr "Відсутній uid"
+
+#: users/serializers.py:120
+msgid "token is required"
+msgstr "Відсутній token"
+
+#: users/serializers.py:152
 msgid "Name is required"
 msgstr "Вкажіть ім’я"
 
-#: users/serializers.py:137
+#: users/serializers.py:173
 msgid "Please confirm your password"
 msgstr "Підтвердьте пароль"
 
-#: users/serializers.py:181
+#: users/serializers.py:217
 msgid "Passwords do not match"
 msgstr "Паролі не збігаються"
 
-#: users/tokens.py:24
+#: users/services.py:32
+msgid "The link is invalid or expired"
+msgstr "Посилання недійсне або застаріле"
+
+#: users/tokens.py:25
 msgid "Invalid or expired refresh token"
 msgstr "Refresh-токен недійсний або прострочений"
 
@@ -159,4 +184,35 @@ msgstr "Введіть коректну адресу електронної по
 msgid ""
 "Password must be 8–64 characters, include at least 1 uppercase letter, 1 "
 "number, 1 special character, and no spaces"
-msgstr "Пароль має містити 8–64 символи, щонайменше 1 велику літеру, 1 цифру, 1 спеціальний символ і не містити пробілів"
+msgstr ""
+"Пароль має містити 8–64 символи, щонайменше 1 велику літеру, 1 цифру, 1 "
+"спеціальний символ і не містити пробілів"
+
+#: users/verification.py:22
+msgid "Confirm your email on RealRate"
+msgstr "Підтвердіть email на RealRate"
+
+#: users/verification.py:25
+#, python-brace-format
+msgid ""
+"Hello!\n"
+"\n"
+"To confirm your email, open this link (it works for 24 hours):\n"
+"{link}\n"
+"\n"
+"If you didn't register on RealRate, just ignore this email."
+msgstr ""
+"Вітаємо!\n"
+"\n"
+"Щоб підтвердити email, відкрийте посилання (воно діє 24 години):\n"
+"{link}\n"
+"\n"
+"Якщо ви не реєструвалися на RealRate, просто проігноруйте цей лист."
+
+#: users/views.py:23
+msgid "We have sent you an email to confirm your email address"
+msgstr "Ми надіслали лист для підтвердження пошти"
+
+#: users/views.py:25
+msgid "If this email is registered, we have sent you an email"
+msgstr "Якщо email зареєстровано, ми надіслали лист"

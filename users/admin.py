@@ -16,7 +16,7 @@ class UserAdmin(BaseUserAdmin):
     fieldsets = (
         (None, {"fields": ("email", "password")}),
         (_("Personal info"), {"fields": ("first_name", "last_name")}),
-        (_("Permissions"), {"fields": ("is_active", "role")}),
+        (_("Permissions"), {"fields": ("is_active", "role", "email_verified")}),
         (_("Important dates"), {"fields": ("last_login", "date_joined")}),
     )
 
@@ -41,6 +41,6 @@ class UserAdmin(BaseUserAdmin):
         return readonly
 
     list_display = ("email", "first_name", "last_name", "role")
-    list_filter = ("role", "is_active")
+    list_filter = ("role", "is_active", "email_verified")
     search_fields = ("email", "first_name", "last_name")
     ordering = ("email",)

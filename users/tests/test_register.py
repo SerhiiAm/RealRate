@@ -4,10 +4,11 @@ import pytest
 from django.urls import reverse
 from rest_framework.test import APIClient
 from rest_framework_simplejwt.token_blacklist.models import OutstandingToken
-from rest_framework_simplejwt.tokens import AccessToken, RefreshToken
 
+from users import verification
 from users.models import Role, User
 from users.serializers import RegisterSerializer
+from users.tasks import send_email
 from users.tests.errors import invalid_input
 
 PASSWORD = "Str0ng-pass!"
@@ -54,31 +55,22 @@ def payload(**changes):
     return {key: value for key, value in data.items() if value is not ...}
 
 
-def test_register_creates_user_and_returns_tokens(api_client):
-    response = api_client.post(URL, payload(), format="json")
+def test_register_creates_user_and_sends_email_without_tokens(
+    api_client, mailoutbox, django_capture_on_commit_callbacks
+):
+    with django_capture_on_commit_callbacks(execute=True):
+        response = api_client.post(URL, payload(), format="json")
 
     assert response.status_code == 201
+    assert response.json() == {"message": "Ми надіслали лист для підтвердження пошти"}
     user = User.objects.get()
-    body = response.json()
-    assert body["user"] == {
-        "id": user.id,
-        "email": "ivan@mail.com",
-        "first_name": "Іван",
-        "last_name": "Шевченко",
-        "role": "user",
-    }
-    assert set(body) == {"user", "access", "refresh"}
-    access = AccessToken(body["access"])
-    refresh = RefreshToken(body["refresh"])
-    assert str(access["user_id"]) == str(user.id)
-    # Both tokens count from the refresh token's creation time; access "iat"
-    # is set a moment later and can fall into the next second
-    assert access["exp"] - refresh["iat"] == 15 * 60
-    assert refresh["exp"] - refresh["iat"] == 3 * 24 * 60 * 60
-    assert OutstandingToken.objects.filter(user=user).count() == 1  # for blacklist
+    assert user.email_verified is False
+    assert not OutstandingToken.objects.exists()  # not logged in yet
+    assert len(mailoutbox) == 1
+    assert mailoutbox[0].to == ["ivan@mail.com"]
 
 
-def test_register_stores_regular_user_with_argon2_and_last_login(api_client):
+def test_register_stores_regular_user_with_argon2(api_client):
     api_client.post(URL, payload(), format="json")
 
     user = User.objects.get()
@@ -87,11 +79,13 @@ def test_register_stores_regular_user_with_argon2_and_last_login(api_client):
     assert user.is_superuser is False
     assert user.password.startswith("argon2$")
     assert user.check_password(PASSWORD)
-    assert user.last_login is not None  # analytics: registration = first login
+    assert user.last_login is None  # first login = opening the email link
 
 
 def test_register_ignores_role_and_admin_flags(api_client):
-    data = payload(role="admin", is_staff=True, is_superuser=True, id=999)
+    data = payload(
+        role="admin", is_staff=True, is_superuser=True, id=999, email_verified=True
+    )
 
     response = api_client.post(URL, data, format="json")
 
@@ -101,7 +95,7 @@ def test_register_ignores_role_and_admin_flags(api_client):
     assert user.is_staff is False
     assert user.is_superuser is False
     assert user.id != 999
-    assert response.json()["user"]["role"] == "user"
+    assert user.email_verified is False
 
 
 def test_register_works_with_broken_auth_header(api_client):
@@ -243,16 +237,44 @@ def test_register_rejects_taken_email_in_other_case(api_client):
     assert User.objects.count() == 1
 
 
-def test_register_leaves_no_user_if_tokens_fail(api_client, monkeypatch):
-    def broken_for_user(user):
-        raise RuntimeError("token error")
+def test_register_leaves_no_user_if_email_cant_be_prepared(api_client, monkeypatch):
+    # One transaction: the user is not left without an email
+    def broken_link(user):
+        raise RuntimeError("link error")
 
-    monkeypatch.setattr(RefreshToken, "for_user", broken_for_user)
+    monkeypatch.setattr(verification, "verification_link", broken_link)
 
     with pytest.raises(RuntimeError):
         api_client.post(URL, payload(), format="json")
 
     assert not User.objects.exists()
+
+
+def test_register_sends_no_email_if_registration_fails(
+    api_client, mailoutbox, django_capture_on_commit_callbacks
+):
+    with django_capture_on_commit_callbacks(execute=True):
+        api_client.post(URL, payload(email="abc"), format="json")
+
+    assert mailoutbox == []
+
+
+def test_register_succeeds_when_email_queue_is_down(
+    api_client, monkeypatch, mailoutbox, django_capture_on_commit_callbacks
+):
+    # Redis is down: the user is saved, the error is only logged, and the
+    # user can ask for the email again
+    def broken_delay(*args):
+        raise ConnectionError("redis is down")
+
+    monkeypatch.setattr(send_email, "delay", broken_delay)
+
+    with django_capture_on_commit_callbacks(execute=True):
+        response = api_client.post(URL, payload(), format="json")
+
+    assert response.status_code == 201
+    assert User.objects.exists()
+    assert mailoutbox == []
 
 
 def test_register_race_on_same_email_returns_400(api_client, monkeypatch):

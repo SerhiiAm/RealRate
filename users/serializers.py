@@ -11,6 +11,7 @@ from .validators import (
     normalize_and_validate_name,
     validate_email_domain,
 )
+from .verification import verification_required
 
 FIRST_NAME_MESSAGE = _(
     "Name must be 2–20 characters, start with a letter and contain only "
@@ -25,6 +26,7 @@ EMAIL_TAKEN_CODE = "email_taken"
 # One message for a wrong password, an unknown email and an inactive account:
 # otherwise anyone could find out which emails are registered
 INVALID_CREDENTIALS_MESSAGE = _("Invalid email or password")
+EMAIL_NOT_VERIFIED_MESSAGE = _("Please confirm your email")
 
 
 def required_messages(message):
@@ -33,7 +35,7 @@ def required_messages(message):
 
 
 class UserSerializer(serializers.ModelSerializer):
-    """User block in responses (register, login, /me)."""
+    """User block in responses (login, email verification, /me)."""
 
     class Meta:
         model = User
@@ -42,7 +44,7 @@ class UserSerializer(serializers.ModelSerializer):
 
 
 class AuthResponseSerializer(serializers.Serializer):
-    """Response of register and login: user block + JWT pair.
+    """Response of login and email verification: user block + JWT pair.
 
     Used only to describe the response in Swagger.
     """
@@ -94,8 +96,40 @@ class LoginSerializer(serializers.Serializer):
             raise exceptions.AuthenticationFailed(
                 INVALID_CREDENTIALS_MESSAGE, code="invalid_credentials"
             )
+        # Only after the password check: otherwise anyone could find out
+        # that an email is registered but not confirmed
+        if verification_required(user):
+            raise exceptions.PermissionDenied(
+                EMAIL_NOT_VERIFIED_MESSAGE, code="email_not_verified"
+            )
         attrs["user"] = user
         return attrs
+
+
+class MessageSerializer(serializers.Serializer):
+    """Response with a text only. Used only to describe it in Swagger."""
+
+    message = serializers.CharField()
+
+
+class VerifyEmailSerializer(serializers.Serializer):
+    """Input of email verification: both values from the link in the email."""
+
+    uid = serializers.CharField(error_messages=required_messages(_("uid is required")))
+    token = serializers.CharField(
+        error_messages=required_messages(_("token is required"))
+    )
+
+
+class ResendVerificationSerializer(serializers.Serializer):
+    email = serializers.EmailField(
+        max_length=254,
+        error_messages={
+            **required_messages(_("Email is required")),
+            "invalid": EMAIL_INVALID_MESSAGE,
+            "max_length": EMAIL_INVALID_MESSAGE,
+        },
+    )
 
 
 class RegisterSerializer(serializers.Serializer):

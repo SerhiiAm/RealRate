@@ -30,7 +30,7 @@ def api_client():
 
 @pytest.fixture
 def user(db):
-    return User.objects.create_user("ivan@mail.com", PASSWORD)
+    return User.objects.create_user("ivan@mail.com", PASSWORD, email_verified=True)
 
 
 def new_refresh(user):
@@ -202,6 +202,29 @@ def test_refresh_rejects_inactive_user_without_revoking(api_client, user):
 
     assert response.status_code == 401
     assert reason_of(raw) is None
+
+
+@pytest.mark.django_db
+def test_refresh_rejects_unverified_email_without_revoking(api_client, user):
+    # Real case: registered while the check was off on the server
+    raw = new_refresh(user)
+    user.email_verified = False
+    user.save()
+
+    response = post_refresh(api_client, raw)
+
+    assert response.status_code == 401
+    assert response.json() == INVALID
+    assert reason_of(raw) is None
+
+
+@pytest.mark.django_db
+def test_refresh_allows_unverified_email_when_check_is_off(api_client, user, settings):
+    settings.EMAIL_VERIFICATION_REQUIRED = False
+    user.email_verified = False
+    user.save()
+
+    assert post_refresh(api_client, new_refresh(user)).status_code == 200
 
 
 @pytest.mark.django_db

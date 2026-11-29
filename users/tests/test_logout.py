@@ -24,7 +24,7 @@ def api_client():
 
 @pytest.fixture
 def user():
-    return User.objects.create_user("ivan@mail.com", PASSWORD)
+    return User.objects.create_user("ivan@mail.com", PASSWORD, email_verified=True)
 
 
 def new_refresh(user):

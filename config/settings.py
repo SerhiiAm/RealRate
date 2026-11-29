@@ -184,6 +184,17 @@ DEFAULT_FROM_EMAIL = os.environ.get(
     "DEFAULT_FROM_EMAIL", "RealRate <noreply@localhost>"
 )
 
+# Links in emails lead to frontend pages. Default: the frontend dev server.
+FRONTEND_URL = os.environ.get("FRONTEND_URL", "http://localhost:5173")
+
+# True: login and refresh need a confirmed email. Only the exact value
+# "False" turns it off, so a typo keeps the check on (the safe side).
+EMAIL_VERIFICATION_REQUIRED = (
+    os.environ.get("DJANGO_EMAIL_VERIFICATION_REQUIRED", "True") != "False"
+)
+# How long the link in the confirmation email works
+EMAIL_VERIFICATION_TIMEOUT = timedelta(hours=24)
+
 
 # Celery (background jobs, see config/celery.py)
 # https://docs.celeryq.dev/en/stable/userguide/configuration.html
@@ -239,8 +250,9 @@ REST_FRAMEWORK = {
     "DEFAULT_PERMISSION_CLASSES": ("rest_framework.permissions.IsAuthenticated",),
     # One error format: {"code": ..., "message": ...} (see config/exceptions.py)
     "EXCEPTION_HANDLER": "config.exceptions.api_exception_handler",
-    # Brute-force protection for login, counted per client IP
-    "DEFAULT_THROTTLE_RATES": {"login": "10/min"},
+    # Counted per client IP. login: brute-force protection;
+    # verification_email: someone flooding a mailbox with our emails
+    "DEFAULT_THROTTLE_RATES": {"login": "10/min", "verification_email": "5/hour"},
     # How many proxies (Nginx) stand in front of Django. 0 = trust only the
     # connection address; DRF's default (None) trusts any X-Forwarded-For
     # header, so a client could fake its IP and bypass the limit.
