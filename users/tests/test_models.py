@@ -33,6 +33,7 @@ def test_create_user_is_regular_user_with_hashed_password():
     assert user.is_superuser is False
     assert user.password != PASSWORD
     assert user.check_password(PASSWORD)
+    assert user.email_verified is False  # confirmed by the link in the email
 
 
 def test_create_user_ignores_admin_flags_without_admin_role():
@@ -54,6 +55,7 @@ def test_create_superuser_has_admin_role_and_flags():
     assert user.role == Role.ADMIN
     assert user.is_staff is True
     assert user.is_superuser is True
+    assert user.email_verified is True  # no email link for the command line
 
 
 def test_create_superuser_rejects_non_admin_role():

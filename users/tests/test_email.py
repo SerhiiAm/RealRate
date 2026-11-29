@@ -1,13 +1,16 @@
+import io
 from smtplib import SMTPException, SMTPServerDisconnected
 from unittest import mock
 
 import pytest
 from django.conf import settings
+from django.core.mail import EmailMessage
 
+from config.console_email import ReadableConsoleEmailBackend
 from config.email import SMTP_TIMEOUT_SECONDS, build_mailers
 from users.tasks import EMAIL_MAX_RETRIES, send_email
 
-CONSOLE = {"default": {"BACKEND": "django.core.mail.backends.console.EmailBackend"}}
+CONSOLE = {"default": {"BACKEND": "config.console_email.ReadableConsoleEmailBackend"}}
 SMTP_ENV = {
     "EMAIL_HOST": "smtp.example.com",
     "EMAIL_PORT": "465",
@@ -24,6 +27,22 @@ SMTP_ENV = {
 @pytest.mark.parametrize("env", [{}, {"EMAIL_HOST": ""}, {"EMAIL_HOST": "  "}])
 def test_no_email_host_prints_emails_to_console(env):
     assert build_mailers(env) == CONSOLE
+
+
+def test_console_email_is_readable_text():
+    # Django's own console backend prints Ukrainian text as base64
+    stream = io.StringIO()
+    email = EmailMessage(
+        "Тема", "Відкрийте посилання:\nhttp://x/verify?a=1", to=["ivan@mail.com"]
+    )
+
+    ReadableConsoleEmailBackend(stream=stream).send_messages([email])
+
+    assert stream.getvalue() == (
+        "To: ivan@mail.com\n"
+        "Subject: Тема\n\n"
+        "Відкрийте посилання:\nhttp://x/verify?a=1\n" + "-" * 79 + "\n"
+    )
 
 
 def test_email_host_sends_through_smtp_with_env_values():

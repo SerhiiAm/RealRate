@@ -14,7 +14,7 @@ def build_mailers(env):
     host = env.get("EMAIL_HOST", "").strip()
     if not host:
         return {
-            "default": {"BACKEND": "django.core.mail.backends.console.EmailBackend"}
+            "default": {"BACKEND": "config.console_email.ReadableConsoleEmailBackend"}
         }
 
     return {

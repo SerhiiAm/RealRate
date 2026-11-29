@@ -18,6 +18,7 @@ from rest_framework_simplejwt.token_blacklist.models import (
 from rest_framework_simplejwt.tokens import RefreshToken
 
 from .models import RefreshTokenRevocation, User
+from .verification import verification_required
 
 Reason = RefreshTokenRevocation.Reason
 
@@ -112,7 +113,9 @@ def rotate_refresh_token(raw_token):
         user = _lock_user(outstanding.user_id)
         revocation = _get_revocation(outstanding)
 
-        if revocation is None and user.is_active:
+        # Unconfirmed email: e.g. registered while the check was turned off
+        # on the server, then it was turned on
+        if revocation is None and user.is_active and not verification_required(user):
             _revoke(outstanding, Reason.ROTATED)
             new = RefreshToken.for_user(user)
             return {"access": str(new.access_token), "refresh": str(new)}

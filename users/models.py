@@ -39,6 +39,8 @@ class UserManager(BaseUserManager):
 
     def create_superuser(self, email, password=None, **extra_fields):
         extra_fields.setdefault("role", Role.ADMIN)
+        # Created from the command line, not by registration: no email to click
+        extra_fields.setdefault("email_verified", True)
 
         if extra_fields.get("role") != Role.ADMIN:
             raise ValueError(_("Superuser must have role=admin."))
@@ -62,6 +64,9 @@ class User(AbstractUser):
         choices=Role.choices,
         default=Role.USER,
     )
+    # The user opened the link from the confirmation email.
+    # Not is_active: that one is a ban by an admin, login answers differently.
+    email_verified = models.BooleanField(_("email verified"), default=False)
 
     USERNAME_FIELD = "email"
     REQUIRED_FIELDS = []

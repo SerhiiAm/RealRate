@@ -6,7 +6,7 @@ Platform for honest ratings and reviews — backend API (Django + DRF).
 
 Early setup. Ready: Django + DRF skeleton, PostgreSQL, Docker for local development,
 custom User model (login by email, case-insensitive), user roles (user / admin),
-auth API: registration, login, refresh, logout.
+auth API: registration with email verification, login, refresh, logout.
 Not yet: profile (`/me`).
 
 ## Tech stack
@@ -78,8 +78,8 @@ Migrations are not applied automatically here. After pulling new code, run
 
 - Every endpoint requires a logged-in user (`Authorization: Bearer <access>`),
   otherwise `401`.
-- Open to everyone: registration, login, refresh, logout and API docs
-  (`/api/docs/`, `/api/schema/`).
+- Open to everyone: registration, email verification (and sending the email
+  again), login, refresh, logout and API docs (`/api/docs/`, `/api/schema/`).
 - Browser pages may call the API only from allowed frontend addresses (CORS):
   by default the local frontend dev server `http://localhost:5173` and
   `http://127.0.0.1:5173`; others are set in `DJANGO_CORS_ALLOWED_ORIGINS`.
@@ -121,7 +121,9 @@ Other codes:
 |---|---|---|
 | `invalid_credentials` | 401 | wrong email or password, or deactivated account (login) |
 | `invalid_refresh_token` | 401 | refresh token expired, already used or logged out |
-| `throttled` | 429 | too many login attempts |
+| `email_not_verified` | 403 | right email and password, but the email is not confirmed yet (login) |
+| `invalid_link` | 400 | link from the email is invalid, expired or already used (email verification) |
+| `throttled` | 429 | too many login attempts or requests to send the email again |
 | `parse_error` | 400 | request body is not valid JSON |
 | `method_not_allowed` | 405 | wrong HTTP method |
 | `unsupported_media_type` | 415 | request body is not JSON or a form (e.g. `text/plain`) |
@@ -160,19 +162,45 @@ Server errors (`500`) and unknown URLs (`404`) are not in this format.
 - First and last name: 2–20 characters, start with a letter; only Ukrainian
   or Latin letters, hyphen and apostrophes (`'` `’` `ʼ`); no spaces or digits.
   Letters `Ё Ъ Ы Э` are not accepted.
-- Registration also logs the user in: the response has the user and a token
-  pair (access lives 15 minutes, refresh 3 days).
-- A new user always gets role `user`; `role`, `is_staff` and other extra
-  fields in the request are ignored.
+- Registration does NOT log the user in: the answer is `201` with a message
+  only (no tokens), and an email with a confirmation link is sent.
+- A new user always gets role `user`; `role`, `is_staff`, `email_verified`
+  and other extra fields in the request are ignored.
 - Errors are returned per field, all at once (see [Errors](#errors)).
-- Registration counts as the first login (`last_login` is set).
+
+### Email verification
+
+- The email has a link to the frontend page
+  `<FRONTEND_URL>/verify-email?uid=...&token=...`. The page sends `uid` and
+  `token` to the API.
+- Success: the email is confirmed and the user is logged in at once: the
+  answer is the user and a token pair, like login (access lives 15 minutes,
+  refresh 3 days). This is the first login (`last_login` is set).
+- The link works once and for 24 hours. Expired, already used, changed,
+  or of a deactivated account: always `400`, code `invalid_link`.
+- Two clicks at the same moment: only one logs in, the other gets
+  `invalid_link`.
+- Sending the email again: send the email address. The answer is always the
+  same `200` message, registered or not (nobody can find out who is
+  registered). The email is sent only to an active account whose email is
+  not confirmed yet. At most 5 requests per hour from one IP, then `429`.
+- Older links keep working after a new email is sent, until the first one
+  is used.
+- Users created by `createsuperuser` and users that existed before email
+  verification count as confirmed. In the admin panel it is the
+  `email verified` checkbox.
 
 ### Login, refresh and logout
 
 - Login: email (any case) + password. The response is the same as for
-  registration: the user and a token pair. `last_login` is updated.
+  email verification: the user and a token pair. `last_login` is updated.
 - A wrong password, an unknown email and a deactivated account all get the
   same error: `401`, code `invalid_credentials`.
+- Right password but the email is not confirmed: `403`, code
+  `email_not_verified` (a wrong password still gets `invalid_credentials`).
+- `DJANGO_EMAIL_VERIFICATION_REQUIRED=False` turns this check off for login
+  and refresh (until the server can send emails). Registration still sends
+  the email and gives no tokens.
 - At most 10 login attempts per minute from one IP; then `429`, even with
   the right password.
 - Refresh: send the refresh token, get a new pair. A refresh token works
@@ -186,7 +214,7 @@ Server errors (`500`) and unknown URLs (`404`) are not in this format.
 - The access token can't be revoked: after logout it still works until it
   expires (max 15 minutes), so the frontend must delete both tokens.
 - If the refresh token can't be used (expired, already used, logged out,
-  account deactivated), the answer is always
+  account deactivated, email not confirmed), the answer is always
   `401`, code `invalid_refresh_token`: the user has to log
   in again.
 
@@ -197,13 +225,17 @@ API endpoints are documented in Swagger: http://localhost:8000/api/docs/
 - Emails are sent in the background by the `worker`, the API answer doesn't
   wait for the mail server.
 - Without `EMAIL_HOST` in `.env` nothing is sent: the email (with its links)
-  is printed to `docker compose logs worker`. Locally that's the way to open
-  links from emails.
+  is printed as plain text to `docker compose logs worker`. Locally that's
+  the way to open links from emails.
 - With `EMAIL_HOST` set, emails go through that SMTP server (settings in
   `.env.example`).
 - If the mail server fails, sending is retried 5 times over about 5 minutes,
   then the error is in the worker logs.
-- Nothing sends emails yet: email verification and password reset will.
+- Emails are sent by registration and by "send the email again"
+  (email verification). The email may arrive a few seconds later.
+- Manual check from `docker compose exec web python manage.py shell`:
+  `send_email.delay("Subject", "Text", "a@mail.com")` (from `users.tasks`;
+  the address is one string, not a list).
 
 ## Tests
 

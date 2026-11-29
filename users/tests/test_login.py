@@ -32,7 +32,11 @@ def api_client():
 @pytest.fixture
 def user():
     return User.objects.create_user(
-        "ivan@mail.com", PASSWORD, first_name="Іван", last_name="Шевченко"
+        "ivan@mail.com",
+        PASSWORD,
+        first_name="Іван",
+        last_name="Шевченко",
+        email_verified=True,
     )
 
 
@@ -119,6 +123,48 @@ def test_login_rejects_inactive_user_with_same_message(api_client, user):
 
     assert response.status_code == 401
     assert response.json() == INVALID
+
+
+def test_login_with_unverified_email_is_forbidden(api_client, user):
+    user.email_verified = False
+    user.save()
+
+    response = api_client.post(
+        URL, {"email": "ivan@mail.com", "password": PASSWORD}, format="json"
+    )
+
+    assert response.status_code == 403
+    assert response.json() == error("email_not_verified", "Підтвердіть email")
+    assert not OutstandingToken.objects.exists()
+
+
+def test_login_with_unverified_email_and_wrong_password_hides_the_state(
+    api_client, user
+):
+    # "Not verified" only after the right password: else it shows the email exists
+    user.email_verified = False
+    user.save()
+
+    response = api_client.post(
+        URL, {"email": "ivan@mail.com", "password": "Wrong-pass1!"}, format="json"
+    )
+
+    assert response.status_code == 401
+    assert response.json() == INVALID
+
+
+def test_login_with_unverified_email_works_when_check_is_off(
+    api_client, user, settings
+):
+    settings.EMAIL_VERIFICATION_REQUIRED = False
+    user.email_verified = False
+    user.save()
+
+    response = api_client.post(
+        URL, {"email": "ivan@mail.com", "password": PASSWORD}, format="json"
+    )
+
+    assert response.status_code == 200
 
 
 @pytest.mark.parametrize(

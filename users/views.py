@@ -1,3 +1,4 @@
+from django.utils.translation import gettext_lazy as _
 from drf_spectacular.utils import extend_schema
 from rest_framework import generics, status
 from rest_framework.permissions import AllowAny
@@ -8,21 +9,32 @@ from . import services
 from .serializers import (
     AuthResponseSerializer,
     LoginSerializer,
+    MessageSerializer,
     RefreshSerializer,
     RegisterSerializer,
+    ResendVerificationSerializer,
     TokenPairSerializer,
     UserSerializer,
+    VerifyEmailSerializer,
 )
 from .tokens import revoke_refresh_token, rotate_refresh_token
 
+REGISTERED_MESSAGE = _("We have sent you an email to confirm your email address")
+# Same answer whether the email is registered or not
+RESEND_MESSAGE = _("If this email is registered, we have sent you an email")
+
 
 def auth_response(user, tokens, status_code):
-    """Response of register and login: user block + token pair."""
+    """Response of login and email verification: user block + token pair."""
     return Response({"user": UserSerializer(user).data, **tokens}, status=status_code)
 
 
+def message_response(message, status_code):
+    return Response({"message": str(message)}, status=status_code)
+
+
 class PublicAuthViewMixin:
-    """Settings for register / login / refresh / logout."""
+    """Settings for the auth endpoints that work without logging in."""
 
     permission_classes = (AllowAny,)
     # No authentication: an old or broken access token that the frontend
@@ -36,11 +48,14 @@ class PublicAuthViewMixin:
 
 
 class RegisterView(PublicAuthViewMixin, generics.CreateAPIView):
-    """Register and log in at once: the response already has the tokens."""
+    """Register: the user gets an email with a confirmation link.
+
+    No tokens here: the user is logged in after opening the link.
+    """
 
     serializer_class = RegisterSerializer
 
-    @extend_schema(responses={201: AuthResponseSerializer})
+    @extend_schema(responses={201: MessageSerializer})
     def post(self, request, *args, **kwargs):
         return super().post(request, *args, **kwargs)
 
@@ -48,9 +63,45 @@ class RegisterView(PublicAuthViewMixin, generics.CreateAPIView):
         serializer = self.get_serializer(data=request.data)
         serializer.is_valid(raise_exception=True)
 
-        user, tokens = services.register(**serializer.validated_data)
+        services.register(**serializer.validated_data)
 
-        return auth_response(user, tokens, status.HTTP_201_CREATED)
+        return message_response(REGISTERED_MESSAGE, status.HTTP_201_CREATED)
+
+
+class VerifyEmailView(PublicAuthViewMixin, generics.GenericAPIView):
+    """Confirm the email with uid and token from the link and log in.
+
+    The link works once and for 24 hours. Not limited by IP: the token
+    is a signature, it can't be guessed by trying.
+    """
+
+    serializer_class = VerifyEmailSerializer
+
+    @extend_schema(responses={200: AuthResponseSerializer})
+    def post(self, request, *args, **kwargs):
+        serializer = self.get_serializer(data=request.data)
+        serializer.is_valid(raise_exception=True)
+
+        user, tokens = services.verify_email(**serializer.validated_data)
+
+        return auth_response(user, tokens, status.HTTP_200_OK)
+
+
+class ResendVerificationView(PublicAuthViewMixin, generics.GenericAPIView):
+    """Send the confirmation email again. Always the same answer."""
+
+    serializer_class = ResendVerificationSerializer
+    throttle_classes = (ScopedRateThrottle,)
+    throttle_scope = "verification_email"
+
+    @extend_schema(responses={200: MessageSerializer})
+    def post(self, request, *args, **kwargs):
+        serializer = self.get_serializer(data=request.data)
+        serializer.is_valid(raise_exception=True)
+
+        services.resend_verification_email(serializer.validated_data["email"])
+
+        return message_response(RESEND_MESSAGE, status.HTTP_200_OK)
 
 
 class LoginView(PublicAuthViewMixin, generics.GenericAPIView):
