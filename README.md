@@ -197,13 +197,16 @@ API endpoints are documented in Swagger: http://localhost:8000/api/docs/
 - Emails are sent in the background by the `worker`, the API answer doesn't
   wait for the mail server.
 - Without `EMAIL_HOST` in `.env` nothing is sent: the email (with its links)
-  is printed to `docker compose logs worker`. Locally that's the way to open
-  links from emails.
+  is printed as plain text to `docker compose logs worker`. Locally that's
+  the way to open links from emails.
 - With `EMAIL_HOST` set, emails go through that SMTP server (settings in
   `.env.example`).
 - If the mail server fails, sending is retried 5 times over about 5 minutes,
   then the error is in the worker logs.
 - Nothing sends emails yet: email verification and password reset will.
+- Manual check from `docker compose exec web python manage.py shell`:
+  `send_email.delay("Subject", "Text", "a@mail.com")` (from `users.tasks`;
+  the address is one string, not a list).
 
 ## Tests
 
