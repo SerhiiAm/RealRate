@@ -118,13 +118,15 @@ class RefreshTokenRevocation(models.Model):
     """Why a refresh token was revoked (simplejwt's blacklist stores no reason).
 
     Needed to tell theft from a normal logout: sending a token again after it
-    was ROTATED means someone else has it; after LOGOUT it is just an old tab.
+    was ROTATED means someone else has it; after LOGOUT or PASSWORD_RESET it
+    is just an old tab or device.
     """
 
     class Reason(models.TextChoices):
         ROTATED = "rotated", _("Exchanged for a new pair")
         LOGOUT = "logout", _("Logged out")
         REUSE_DETECTED = "reuse_detected", _("Revoked after reuse was detected")
+        PASSWORD_RESET = "password_reset", _("Revoked after a password reset")
 
     token = models.OneToOneField(
         OutstandingToken, on_delete=models.CASCADE, related_name="revocation"

@@ -106,7 +106,7 @@ def test_ending_all_sessions_takes_same_queries_for_any_number_of_sessions():
         for _ in range(sessions):
             new_refresh(owner)
         with CaptureQueriesContext(connection) as queries:
-            tokens._revoke_all_for_user(owner.id)
+            tokens.revoke_all_refresh_tokens(owner.id, Reason.REUSE_DETECTED)
         assert (
             RefreshTokenRevocation.objects.filter(
                 token__user=owner, reason=Reason.REUSE_DETECTED
@@ -126,7 +126,7 @@ def test_ending_all_sessions_when_a_token_is_already_blacklisted(user):
     raw = new_refresh(user)
     RefreshToken(raw).blacklist()
 
-    tokens._revoke_all_for_user(user.id)
+    tokens.revoke_all_refresh_tokens(user.id, Reason.REUSE_DETECTED)
 
     assert reason_of(raw) == Reason.REUSE_DETECTED
 

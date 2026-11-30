@@ -10,6 +10,8 @@ from .serializers import (
     AuthResponseSerializer,
     LoginSerializer,
     MessageSerializer,
+    PasswordResetConfirmSerializer,
+    PasswordResetSerializer,
     RefreshSerializer,
     RegisterSerializer,
     ResendVerificationSerializer,
@@ -102,6 +104,45 @@ class ResendVerificationView(PublicAuthViewMixin, generics.GenericAPIView):
         services.resend_verification_email(serializer.validated_data["email"])
 
         return message_response(RESEND_MESSAGE, status.HTTP_200_OK)
+
+
+class PasswordResetView(PublicAuthViewMixin, generics.GenericAPIView):
+    """Forgot password: send a reset link (works 1 hour) to the email.
+
+    Always the same answer, registered or not.
+    """
+
+    serializer_class = PasswordResetSerializer
+    throttle_classes = (ScopedRateThrottle,)
+    throttle_scope = "password_reset"
+
+    @extend_schema(responses={200: MessageSerializer})
+    def post(self, request, *args, **kwargs):
+        serializer = self.get_serializer(data=request.data)
+        serializer.is_valid(raise_exception=True)
+
+        services.request_password_reset(serializer.validated_data["email"])
+
+        return message_response(RESEND_MESSAGE, status.HTTP_200_OK)
+
+
+class PasswordResetConfirmView(PublicAuthViewMixin, generics.GenericAPIView):
+    """Set a new password with uid and token from the reset link.
+
+    All sessions of the user end; the user logs in with the new password.
+    The link works once. Not limited by IP: the token can't be guessed.
+    """
+
+    serializer_class = PasswordResetConfirmSerializer
+
+    @extend_schema(responses={204: None})
+    def post(self, request, *args, **kwargs):
+        serializer = self.get_serializer(data=request.data)
+        serializer.is_valid(raise_exception=True)
+
+        services.reset_password(**serializer.validated_data)
+
+        return Response(status=status.HTTP_204_NO_CONTENT)
 
 
 class LoginView(PublicAuthViewMixin, generics.GenericAPIView):

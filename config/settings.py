@@ -194,6 +194,8 @@ EMAIL_VERIFICATION_REQUIRED = (
 )
 # How long the link in the confirmation email works
 EMAIL_VERIFICATION_TIMEOUT = timedelta(hours=24)
+# How long the link in the password reset email works (seconds; Django's setting)
+PASSWORD_RESET_TIMEOUT = 60 * 60
 
 
 # Celery (background jobs, see config/celery.py)
@@ -251,8 +253,13 @@ REST_FRAMEWORK = {
     # One error format: {"code": ..., "message": ...} (see config/exceptions.py)
     "EXCEPTION_HANDLER": "config.exceptions.api_exception_handler",
     # Counted per client IP. login: brute-force protection;
-    # verification_email: someone flooding a mailbox with our emails
-    "DEFAULT_THROTTLE_RATES": {"login": "10/min", "verification_email": "5/hour"},
+    # verification_email / password_reset: someone flooding a mailbox
+    # with our emails
+    "DEFAULT_THROTTLE_RATES": {
+        "login": "10/min",
+        "verification_email": "5/hour",
+        "password_reset": "5/hour",
+    },
     # How many proxies (Nginx) stand in front of Django. 0 = trust only the
     # connection address; DRF's default (None) trusts any X-Forwarded-For
     # header, so a client could fake its IP and bypass the limit.

@@ -6,7 +6,8 @@ Platform for honest ratings and reviews — backend API (Django + DRF).
 
 Early setup. Ready: Django + DRF skeleton, PostgreSQL, Docker for local development,
 custom User model (login by email, case-insensitive), user roles (user / admin),
-auth API: registration with email verification, login, refresh, logout.
+auth API: registration with email verification, login, refresh, logout,
+password reset ("forgot password").
 Not yet: profile (`/me`).
 
 ## Tech stack
@@ -79,7 +80,8 @@ Migrations are not applied automatically here. After pulling new code, run
 - Every endpoint requires a logged-in user (`Authorization: Bearer <access>`),
   otherwise `401`.
 - Open to everyone: registration, email verification (and sending the email
-  again), login, refresh, logout and API docs (`/api/docs/`, `/api/schema/`).
+  again), login, refresh, logout, password reset and API docs (`/api/docs/`,
+  `/api/schema/`).
 - Browser pages may call the API only from allowed frontend addresses (CORS):
   by default the local frontend dev server `http://localhost:5173` and
   `http://127.0.0.1:5173`; others are set in `DJANGO_CORS_ALLOWED_ORIGINS`.
@@ -122,8 +124,8 @@ Other codes:
 | `invalid_credentials` | 401 | wrong email or password, or deactivated account (login) |
 | `invalid_refresh_token` | 401 | refresh token expired, already used or logged out |
 | `email_not_verified` | 403 | right email and password, but the email is not confirmed yet (login) |
-| `invalid_link` | 400 | link from the email is invalid, expired or already used (email verification) |
-| `throttled` | 429 | too many login attempts or requests to send the email again |
+| `invalid_link` | 400 | link from the email is invalid, expired or already used (email verification, password reset) |
+| `throttled` | 429 | too many login attempts or requests to send an email (verification again, password reset) |
 | `parse_error` | 400 | request body is not valid JSON |
 | `method_not_allowed` | 405 | wrong HTTP method |
 | `unsupported_media_type` | 415 | request body is not JSON or a form (e.g. `text/plain`) |
@@ -190,6 +192,29 @@ Server errors (`500`) and unknown URLs (`404`) are not in this format.
   verification count as confirmed. In the admin panel it is the
   `email verified` checkbox.
 
+### Password reset ("forgot password")
+
+- Request: send the email address. The answer is always the same `200`
+  message, registered or not. The email is sent only to an active account
+  (also when its email is not confirmed yet). At most 5 requests per hour
+  from one IP, then `429` (counted separately from "send the verification
+  email again").
+- The email has a link to the frontend page
+  `<FRONTEND_URL>/reset-password?uid=...&token=...`. The page sends `uid`,
+  `token`, `password` and `password_confirm` to the API.
+- The new password follows the same rules as in registration; errors are
+  per field. Password errors are reported before a bad link.
+- Success: `204`, no tokens: the user logs in with the new password. All
+  sessions of the user end (refresh tokens stop working; access tokens still
+  work until they expire, max 15 minutes). The email counts as confirmed.
+- The link works once and for 1 hour. It also stops working when the user
+  logs in after it was sent (remembered the password). Expired, already used,
+  changed, or of a deactivated account: always `400`, code `invalid_link`.
+- Two submits at the same moment: only one changes the password, the other
+  gets `invalid_link`.
+- A refresh token that stopped working because of a password reset is not
+  treated as theft: sending it gets `401`, new sessions stay.
+
 ### Login, refresh and logout
 
 - Login: email (any case) + password. The response is the same as for
@@ -214,7 +239,7 @@ Server errors (`500`) and unknown URLs (`404`) are not in this format.
 - The access token can't be revoked: after logout it still works until it
   expires (max 15 minutes), so the frontend must delete both tokens.
 - If the refresh token can't be used (expired, already used, logged out,
-  account deactivated, email not confirmed), the answer is always
+  password reset, account deactivated, email not confirmed), the answer is always
   `401`, code `invalid_refresh_token`: the user has to log
   in again.
 
@@ -231,8 +256,9 @@ API endpoints are documented in Swagger: http://localhost:8000/api/docs/
   `.env.example`).
 - If the mail server fails, sending is retried 5 times over about 5 minutes,
   then the error is in the worker logs.
-- Emails are sent by registration and by "send the email again"
-  (email verification). The email may arrive a few seconds later.
+- Emails are sent by registration, by "send the email again"
+  (email verification) and by password reset. The email may arrive a few
+  seconds later.
 - Manual check from `docker compose exec web python manage.py shell`:
   `send_email.delay("Subject", "Text", "a@mail.com")` (from `users.tasks`;
   the address is one string, not a list).

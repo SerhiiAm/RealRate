@@ -1,5 +1,5 @@
-"""Business logic of registration, email verification and login
-(views only accept and answer).
+"""Business logic of registration, email verification, login and password
+reset (views only accept and answer).
 
 Refresh and logout live in tokens.py.
 """
@@ -11,8 +11,14 @@ from rest_framework import serializers
 from rest_framework.exceptions import APIException
 from rest_framework_simplejwt.tokens import RefreshToken
 
-from .models import User
-from .serializers import EMAIL_TAKEN_CODE, EMAIL_TAKEN_MESSAGE
+from .models import RefreshTokenRevocation, User
+from .password_reset import password_reset_token, send_password_reset_email
+from .serializers import (
+    EMAIL_TAKEN_CODE,
+    EMAIL_TAKEN_MESSAGE,
+    password_rules_errors,
+)
+from .tokens import revoke_all_refresh_tokens
 from .verification import (
     decode_uid,
     email_verification_token,
@@ -100,14 +106,65 @@ def verify_email(*, uid, token):
     return user, tokens
 
 
+def _find_by_email(email):
+    return User.objects.filter(
+        email__iexact=User.objects.normalize_email(email)
+    ).first()
+
+
 def resend_verification_email(email):
     """Send the email again, but only to a user who needs it.
 
     The caller always answers the same, so nobody can find out which emails
     are registered. Deactivated users get nothing.
     """
-    user = User.objects.filter(
-        email__iexact=User.objects.normalize_email(email)
-    ).first()
+    user = _find_by_email(email)
     if user is not None and user.is_active and not user.email_verified:
         send_verification_email(user)
+
+
+def request_password_reset(email):
+    """Send the password reset link to an active user.
+
+    The caller always answers the same (see resend_verification_email).
+    An unconfirmed email gets the link too: someone may have registered
+    with this email, and the owner takes the account back this way.
+    """
+    user = _find_by_email(email)
+    if user is not None and user.is_active:
+        send_password_reset_email(user)
+
+
+def reset_password(*, uid, token, password):
+    """Set the new password from the reset link and end all sessions.
+
+    The user's row is locked (as in verify_email): two submits at once are
+    handled one after another, and the second one already sees the new
+    password hash, so the token no longer matches -> InvalidLink.
+
+    Also confirms the email: the link came to it. The user is NOT logged in:
+    the frontend sends them to the login page.
+    """
+    user_id = decode_uid(uid)
+    if user_id is None:
+        raise InvalidLink()
+
+    with transaction.atomic():
+        user = User.objects.select_for_update().filter(pk=user_id).first()
+        if (
+            user is None
+            or not user.is_active
+            or not password_reset_token.check_token(user, token)
+        ):
+            raise InvalidLink()
+
+        # Needs the user: "too similar to the email/name"
+        errors = password_rules_errors(password, user)
+        if errors:
+            raise serializers.ValidationError({"password": errors})
+
+        user.set_password(password)
+        user.email_verified = True
+        user.save(update_fields=["password", "email_verified"])
+        # Whoever knew the old password (or holds a session) is logged out
+        revoke_all_refresh_tokens(user.pk, RefreshTokenRevocation.Reason.PASSWORD_RESET)

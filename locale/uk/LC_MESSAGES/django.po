@@ -7,7 +7,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: PACKAGE VERSION\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-11-29 20:55+0100\n"
+"POT-Creation-Date: 2026-11-30 21:33+0100\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -96,17 +96,44 @@ msgstr "Користувач із таким email уже існує."
 msgid "is_staff and is_superuser must match the role."
 msgstr "is_staff та is_superuser мають відповідати ролі."
 
-#: users/models.py:125
+#: users/models.py:126
 msgid "Exchanged for a new pair"
 msgstr "Обміняно на нову пару"
 
-#: users/models.py:126
+#: users/models.py:127
 msgid "Logged out"
 msgstr "Вихід з акаунта"
 
-#: users/models.py:127
+#: users/models.py:128
 msgid "Revoked after reuse was detected"
 msgstr "Відкликано після виявлення повторного використання"
+
+#: users/models.py:129
+msgid "Revoked after a password reset"
+msgstr "Відкликано після скидання пароля"
+
+#: users/password_reset.py:17
+msgid "Reset your password on RealRate"
+msgstr "Відновлення пароля на RealRate"
+
+#: users/password_reset.py:19
+#, python-brace-format
+msgid ""
+"Hello!\n"
+"\n"
+"To set a new password, open this link (it works for 1 hour):\n"
+"{link}\n"
+"\n"
+"If you didn't ask to reset your password, just ignore this email: your "
+"password stays the same."
+msgstr ""
+"Вітаємо!\n"
+"\n"
+"Щоб встановити новий пароль, відкрийте посилання (воно діє 1 годину):\n"
+"{link}\n"
+"\n"
+"Якщо ви не просили скинути пароль, просто проігноруйте цей лист: ваш "
+"пароль не зміниться."
 
 #: users/serializers.py:17
 msgid ""
@@ -136,39 +163,40 @@ msgstr "Неправильний email або пароль"
 msgid "Please confirm your email"
 msgstr "Підтвердіть email"
 
-#: users/serializers.py:68
-msgid "Refresh token is required"
-msgstr "Потрібен refresh-токен"
-
-#: users/serializers.py:76 users/serializers.py:128 users/serializers.py:146
-msgid "Email is required"
-msgstr "Вкажіть email"
-
-#: users/serializers.py:83 users/serializers.py:167
-msgid "Password is required"
-msgstr "Вкажіть пароль"
-
-#: users/serializers.py:118
-msgid "uid is required"
-msgstr "Відсутній uid"
-
-#: users/serializers.py:120
-msgid "token is required"
-msgstr "Відсутній token"
-
-#: users/serializers.py:152
-msgid "Name is required"
-msgstr "Вкажіть ім’я"
-
-#: users/serializers.py:173
-msgid "Please confirm your password"
-msgstr "Підтвердьте пароль"
-
-#: users/serializers.py:217
+#: users/serializers.py:62
 msgid "Passwords do not match"
 msgstr "Паролі не збігаються"
 
-#: users/services.py:32
+#: users/serializers.py:97
+msgid "Refresh token is required"
+msgstr "Потрібен refresh-токен"
+
+#: users/serializers.py:105 users/serializers.py:157 users/serializers.py:175
+#: users/serializers.py:244
+msgid "Email is required"
+msgstr "Вкажіть email"
+
+#: users/serializers.py:112 users/serializers.py:191 users/serializers.py:263
+msgid "Password is required"
+msgstr "Вкажіть пароль"
+
+#: users/serializers.py:147 users/serializers.py:259
+msgid "uid is required"
+msgstr "Відсутній uid"
+
+#: users/serializers.py:149 users/serializers.py:261
+msgid "token is required"
+msgstr "Відсутній token"
+
+#: users/serializers.py:181
+msgid "Name is required"
+msgstr "Вкажіть ім’я"
+
+#: users/serializers.py:192 users/serializers.py:264
+msgid "Please confirm your password"
+msgstr "Підтвердьте пароль"
+
+#: users/services.py:38
 msgid "The link is invalid or expired"
 msgstr "Посилання недійсне або застаріле"
 
@@ -188,11 +216,11 @@ msgstr ""
 "Пароль має містити 8–64 символи, щонайменше 1 велику літеру, 1 цифру, 1 "
 "спеціальний символ і не містити пробілів"
 
-#: users/verification.py:22
+#: users/verification.py:25
 msgid "Confirm your email on RealRate"
 msgstr "Підтвердіть email на RealRate"
 
-#: users/verification.py:25
+#: users/verification.py:28
 #, python-brace-format
 msgid ""
 "Hello!\n"
@@ -209,10 +237,10 @@ msgstr ""
 "\n"
 "Якщо ви не реєструвалися на RealRate, просто проігноруйте цей лист."
 
-#: users/views.py:23
+#: users/views.py:24
 msgid "We have sent you an email to confirm your email address"
 msgstr "Ми надіслали лист для підтвердження пошти"
 
-#: users/views.py:25
+#: users/views.py:26
 msgid "If this email is registered, we have sent you an email"
 msgstr "Якщо email зареєстровано, ми надіслали лист"
