@@ -96,26 +96,33 @@ def decode_uid(uid):
         return None
 
 
-def verification_link(user):
-    query = urlencode(
-        {"uid": encode_uid(user), "token": email_verification_token.make_token(user)}
-    )
+def frontend_link(page, user, token):
+    """Link from an email to a frontend page that sends uid and token to the API."""
+    query = urlencode({"uid": encode_uid(user), "token": token})
     # Without a trailing "/": "http://site/" must not give "http://site//verify-email"
-    return f"{settings.FRONTEND_URL.rstrip('/')}/verify-email?{query}"
+    return f"{settings.FRONTEND_URL.rstrip('/')}/{page}?{query}"
+
+
+def verification_link(user):
+    return frontend_link(
+        "verify-email", user, email_verification_token.make_token(user)
+    )
+
+
+def send_email_on_commit(subject, body, email):
+    """Queue an email once the current transaction is saved.
+
+    on_commit: the worker must not get the job before the data it is about
+    is in the database (and must get nothing if the transaction is rolled
+    back). robust: if the queue (Redis) is down, the error is logged instead
+    of turning a successful request into a 500; the user can ask for the
+    email again.
+    """
+    # str(): task arguments go to Redis as JSON, lazy texts can't
+    subject, body = str(subject), str(body)
+    transaction.on_commit(lambda: send_email.delay(subject, body, email), robust=True)
 
 
 def send_verification_email(user):
-    """Queue the confirmation email once the current transaction is saved.
-
-    on_commit: the worker must not get the job before the user is in the
-    database (and must get nothing if the transaction is rolled back).
-    robust: if the queue (Redis) is down, the error is logged instead of
-    turning a successful registration into a 500; the user can ask for
-    the email again.
-    """
-    # str(): task arguments go to Redis as JSON, lazy texts can't
-    subject = str(EMAIL_SUBJECT)
     body = str(EMAIL_BODY).format(link=verification_link(user))
-    email = user.email
-
-    transaction.on_commit(lambda: send_email.delay(subject, body, email), robust=True)
+    send_email_on_commit(EMAIL_SUBJECT, body, user.email)

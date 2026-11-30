@@ -34,6 +34,35 @@ def required_messages(message):
     return {"required": message, "blank": message, "null": message}
 
 
+def new_password_field(required_message):
+    # trim_whitespace=False: a space must fail the rules, not be cut silently
+    return serializers.CharField(
+        write_only=True,
+        trim_whitespace=False,
+        style={"input_type": "password"},
+        error_messages=required_messages(required_message),
+    )
+
+
+def password_rules_errors(password, user):
+    """Errors of the platform's password rules, checked against the user's
+    data too ("too similar to the email/name"). [] if the password is fine.
+
+    get_error_detail keeps the codes (password_too_similar), not only texts.
+    """
+    try:
+        password_validation.validate_password(password, user=user)
+    except DjangoValidationError as exc:
+        return get_error_detail(exc)
+    return []
+
+
+def passwords_mismatch_errors(attrs):
+    if attrs["password"] != attrs["password_confirm"]:
+        return [ErrorDetail(_("Passwords do not match"), code="passwords_do_not_match")]
+    return []
+
+
 class UserSerializer(serializers.ModelSerializer):
     """User block in responses (login, email verification, /me)."""
 
@@ -159,19 +188,8 @@ class RegisterSerializer(serializers.Serializer):
         # become "required", which is wrong for an optional field
         allow_null=True,
     )
-    # trim_whitespace=False: a space must fail the rules, not be cut silently
-    password = serializers.CharField(
-        write_only=True,
-        trim_whitespace=False,
-        style={"input_type": "password"},
-        error_messages=required_messages(_("Password is required")),
-    )
-    password_confirm = serializers.CharField(
-        write_only=True,
-        trim_whitespace=False,
-        style={"input_type": "password"},
-        error_messages=required_messages(_("Please confirm your password")),
-    )
+    password = new_password_field(_("Password is required"))
+    password_confirm = new_password_field(_("Please confirm your password"))
 
     def validate_email(self, value):
         email = User.objects.normalize_email(value)
@@ -198,28 +216,61 @@ class RegisterSerializer(serializers.Serializer):
         return value
 
     def validate(self, attrs):
-        errors = {}
-
         # Same validators again, now with the user: adds "too similar to email"
         candidate = User(
             email=attrs["email"],
             first_name=attrs["first_name"],
             last_name=attrs["last_name"],
         )
-        try:
-            password_validation.validate_password(attrs["password"], user=candidate)
-        except DjangoValidationError as exc:
-            # Keeps the codes (password_too_similar), not only the texts
-            errors["password"] = get_error_detail(exc)
-
-        if attrs["password"] != attrs["password_confirm"]:
-            errors["password_confirm"] = [
-                ErrorDetail(_("Passwords do not match"), code="passwords_do_not_match")
-            ]
-
+        errors = {
+            "password": password_rules_errors(attrs["password"], candidate),
+            "password_confirm": passwords_mismatch_errors(attrs),
+        }
+        errors = {field: items for field, items in errors.items() if items}
         if errors:
             raise serializers.ValidationError(errors)
 
         # Only needed for the check above; the user is created by services.register
+        attrs.pop("password_confirm")
+        return attrs
+
+
+class PasswordResetSerializer(serializers.Serializer):
+    """Input of "forgot password": the email to send the link to."""
+
+    email = serializers.EmailField(
+        max_length=254,
+        error_messages={
+            **required_messages(_("Email is required")),
+            "invalid": EMAIL_INVALID_MESSAGE,
+            "max_length": EMAIL_INVALID_MESSAGE,
+        },
+    )
+
+
+class PasswordResetConfirmSerializer(serializers.Serializer):
+    """Input of the reset page: uid and token from the link + the new password.
+
+    Checked here: the rules that don't need the user. The link and
+    "too similar to the email/name" are checked in services.reset_password,
+    once the user is known: a bad password is reported before a bad link.
+    """
+
+    uid = serializers.CharField(error_messages=required_messages(_("uid is required")))
+    token = serializers.CharField(
+        error_messages=required_messages(_("token is required"))
+    )
+    password = new_password_field(_("Password is required"))
+    password_confirm = new_password_field(_("Please confirm your password"))
+
+    def validate_password(self, value):
+        # Field level, so the errors come together with the other fields'
+        password_validation.validate_password(value)
+        return value
+
+    def validate(self, attrs):
+        errors = passwords_mismatch_errors(attrs)
+        if errors:
+            raise serializers.ValidationError({"password_confirm": errors})
         attrs.pop("password_confirm")
         return attrs
