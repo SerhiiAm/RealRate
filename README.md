@@ -275,6 +275,10 @@ Server errors (`500`) and unknown URLs (`404`) are not in this format.
   stop working; access tokens still work until they expire, max 15 minutes).
 - A refresh token that stopped working because of a password change is not
   treated as theft: sending it gets `401`, new sessions stay.
+- After the change the user gets an email "your password was changed" with a
+  link to the frontend page `<FRONTEND_URL>/forgot-password`: if it wasn't
+  them, they reset the password there (that logs out all devices). The link
+  has no token, so it doesn't expire. A failed change sends no email.
 - Two submits at the same moment: only one changes the password, the other
   gets `invalid_current_password`.
 - At most 10 requests per hour per user, then `429`.
@@ -293,8 +297,8 @@ API endpoints are documented in Swagger: http://localhost:8000/api/docs/
 - If the mail server fails, sending is retried 5 times over about 5 minutes,
   then the error is in the worker logs.
 - Emails are sent by registration, by "send the email again"
-  (email verification) and by password reset. The email may arrive a few
-  seconds later.
+  (email verification), by password reset and by password change. The email
+  may arrive a few seconds later.
 - Manual check from `docker compose exec web python manage.py shell`:
   `send_email.delay("Subject", "Text", "a@mail.com")` (from `users.tasks`;
   the address is one string, not a list).
