@@ -171,6 +171,11 @@ def test_register_accepts_and_normalizes(api_client, changes, field, stored):
             {"password": [("password_too_common", "Пароль занадто поширений.")]},
         ),
         (
+            # bug TP2-140: a list password with "!" added
+            {"password": "Qwerty12345!", "password_confirm": "Qwerty12345!"},
+            {"password": [("password_too_common", "Пароль занадто поширений.")]},
+        ),
+        (
             {
                 "email": "ivanenko@mail.com",
                 "password": "Ivanenko1!",

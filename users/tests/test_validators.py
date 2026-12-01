@@ -4,9 +4,14 @@ from django.core.exceptions import ValidationError
 from django.core.management import CommandError, call_command
 
 from users.models import User
-from users.validators import PasswordRulesValidator, validate_email_domain
+from users.validators import (
+    CommonPasswordValidator,
+    PasswordRulesValidator,
+    validate_email_domain,
+)
 
 EMAIL_MESSAGE = "Введіть коректну адресу електронної пошти"
+COMMON_MESSAGE = "Пароль занадто поширений."
 
 RULES_MESSAGE = (
     "Пароль має містити 8–64 символи, щонайменше 1 велику літеру, 1 цифру, "
@@ -52,12 +57,37 @@ def test_password_rules_reject_invalid(password):
     assert exc_info.value.messages == [RULES_MESSAGE]
 
 
-# Settings wiring: our rules + Django's similarity and common-password checks
+@pytest.mark.parametrize(
+    "password",
+    [
+        # in the list only without special characters (bug TP2-140)
+        "Password123!",  # password123
+        "Qwerty12345!",  # qwerty12345
+        "I.love.you1",  # iloveyou1
+        # in the list only as is: "pssw0rd" is not there, "p@ssw0rd" is
+        "P@ssw0rd",
+    ],
+)
+def test_common_password_rejected_with_or_without_special_chars(password):
+    with pytest.raises(ValidationError) as exc_info:
+        CommonPasswordValidator().validate(password)
+
+    assert exc_info.value.messages == [COMMON_MESSAGE]
+    assert exc_info.value.error_list[0].code == "password_too_common"
+
+
+@pytest.mark.parametrize("password", ["Str0ng-pass!", "Kyiv-2026!Lviv"])
+def test_common_password_accepts_uncommon(password):
+    CommonPasswordValidator().validate(password)
+
+
+# Settings wiring: our rules, Django's similarity check, our common-password check
 @pytest.mark.parametrize(
     ("password", "email", "message"),
     [
         ("short", "user@mail.com", RULES_MESSAGE),
-        ("Password1!", "user@mail.com", "Пароль занадто поширений."),
+        ("Password1!", "user@mail.com", COMMON_MESSAGE),
+        ("Password123!", "user@mail.com", COMMON_MESSAGE),
         (
             "Ivanenko1!",
             "ivanenko@mail.com",

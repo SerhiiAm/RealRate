@@ -148,6 +148,8 @@ Server errors (`500`) and unknown URLs (`404`) are not in this format.
 - Password: 8–64 characters, at least 1 uppercase letter, 1 digit and
   1 special character; only Latin letters, digits and special characters,
   no spaces. It also must not be too common or too similar to the email/name.
+  "Too common" is checked against Django's list of ~20 000 passwords, also
+  with special characters removed (`Password123!` is common: `password123`).
   Passwords are stored hashed (Argon2). These rules apply everywhere,
   including the admin panel and `createsuperuser`.
 - Every user has a role: `user` (default) or `admin`.
