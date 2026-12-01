@@ -44,6 +44,34 @@ def new_password_field(required_message):
     )
 
 
+def first_name_field():
+    return serializers.CharField(
+        error_messages=required_messages(_("Name is required")),
+    )
+
+
+def last_name_field():
+    # null is checked in validated_last_name: DRF's "null" code would
+    # become "required", which is wrong for an optional field.
+    # The default is not used in PATCH (partial): a missing field stays as is.
+    return serializers.CharField(
+        required=False, allow_blank=True, default="", allow_null=True
+    )
+
+
+def validated_first_name(value):
+    return normalize_and_validate_name(value, FIRST_NAME_MESSAGE)
+
+
+def validated_last_name(value):
+    """Optional: "" clears it, null is a wrong value."""
+    if value is None:
+        raise serializers.ValidationError(LAST_NAME_MESSAGE, code="invalid")
+    if value == "":
+        return value
+    return normalize_and_validate_name(value, LAST_NAME_MESSAGE)
+
+
 def password_rules_errors(password, user):
     """Errors of the platform's password rules, checked against the user's
     data too ("too similar to the email/name"). [] if the password is fine.
@@ -70,6 +98,22 @@ class UserSerializer(serializers.ModelSerializer):
         model = User
         fields = ("id", "email", "first_name", "last_name", "role")
         read_only_fields = fields
+
+
+class ProfileSerializer(serializers.Serializer):
+    """Profile changes (PATCH /me): only the first and last name.
+
+    Same rules as in registration. Anything else (email, role, ...) is ignored.
+    """
+
+    first_name = first_name_field()
+    last_name = last_name_field()
+
+    def validate_first_name(self, value):
+        return validated_first_name(value)
+
+    def validate_last_name(self, value):
+        return validated_last_name(value)
 
 
 class AuthResponseSerializer(serializers.Serializer):
@@ -177,17 +221,8 @@ class RegisterSerializer(serializers.Serializer):
             "max_length": EMAIL_INVALID_MESSAGE,
         },
     )
-    first_name = serializers.CharField(
-        error_messages=required_messages(_("Name is required")),
-    )
-    last_name = serializers.CharField(
-        required=False,
-        allow_blank=True,
-        default="",
-        # null is checked in validate_last_name: DRF's "null" code would
-        # become "required", which is wrong for an optional field
-        allow_null=True,
-    )
+    first_name = first_name_field()
+    last_name = last_name_field()
     password = new_password_field(_("Password is required"))
     password_confirm = new_password_field(_("Please confirm your password"))
 
@@ -200,14 +235,10 @@ class RegisterSerializer(serializers.Serializer):
         return email
 
     def validate_first_name(self, value):
-        return normalize_and_validate_name(value, FIRST_NAME_MESSAGE)
+        return validated_first_name(value)
 
     def validate_last_name(self, value):
-        if value is None:
-            raise serializers.ValidationError(LAST_NAME_MESSAGE, code="invalid")
-        if value == "":
-            return value
-        return normalize_and_validate_name(value, LAST_NAME_MESSAGE)
+        return validated_last_name(value)
 
     def validate_password(self, value):
         # Rules and "too common" here, so the error is shown together with

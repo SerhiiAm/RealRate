@@ -135,6 +135,18 @@ def request_password_reset(email):
         send_password_reset_email(user)
 
 
+def update_profile(user, **fields):
+    """Save the changed profile fields (first and last name).
+
+    Only these columns are written: a ban (or another change) made in the
+    admin panel at the same moment must not be overwritten with old values.
+    Nothing to change -> nothing is written.
+    """
+    for name, value in fields.items():
+        setattr(user, name, value)
+    user.save(update_fields=list(fields))
+
+
 def reset_password(*, uid, token, password):
     """Set the new password from the reset link and end all sessions.
 

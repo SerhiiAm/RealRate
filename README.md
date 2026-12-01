@@ -243,6 +243,21 @@ Server errors (`500`) and unknown URLs (`404`) are not in this format.
   `401`, code `invalid_refresh_token`: the user has to log
   in again.
 
+### Profile
+
+- Only for a logged-in user (access token). Without a token: `401`,
+  code `not_authenticated`; a deactivated user gets `401`, code
+  `user_inactive`, at once (not only when the token expires).
+- View: the same user block as in the login response.
+- Change: only the first and last name. Send one or both; a field that is
+  not sent stays as it is. Same rules as in registration; an empty
+  `last_name` clears it. The answer is the updated user block.
+- Email, role and other fields in the request are ignored: they can't be
+  changed here.
+- If any field is wrong, nothing is saved; all errors come at once.
+- Changing the name doesn't undo a change the admin makes at the same moment
+  (e.g. deactivating the account).
+
 API endpoints are documented in Swagger: http://localhost:8000/api/docs/
 
 ## Emails

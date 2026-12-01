@@ -12,6 +12,7 @@ from .serializers import (
     MessageSerializer,
     PasswordResetConfirmSerializer,
     PasswordResetSerializer,
+    ProfileSerializer,
     RefreshSerializer,
     RegisterSerializer,
     ResendVerificationSerializer,
@@ -200,3 +201,26 @@ class LogoutView(PublicAuthViewMixin, generics.GenericAPIView):
         revoke_refresh_token(serializer.validated_data["refresh"])
 
         return Response(status=status.HTTP_204_NO_CONTENT)
+
+
+class MeView(generics.GenericAPIView):
+    """My profile: view it (GET) and change the first or last name (PATCH).
+
+    Needs the access token. Email and role can't be changed here.
+    """
+
+    serializer_class = ProfileSerializer
+
+    @extend_schema(responses={200: UserSerializer})
+    def get(self, request, *args, **kwargs):
+        return Response(UserSerializer(request.user).data, status=status.HTTP_200_OK)
+
+    @extend_schema(responses={200: UserSerializer})
+    def patch(self, request, *args, **kwargs):
+        # partial: only the sent fields are checked and changed
+        serializer = self.get_serializer(data=request.data, partial=True)
+        serializer.is_valid(raise_exception=True)
+
+        services.update_profile(request.user, **serializer.validated_data)
+
+        return Response(UserSerializer(request.user).data, status=status.HTTP_200_OK)
