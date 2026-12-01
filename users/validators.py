@@ -1,6 +1,7 @@
 import string
 import unicodedata
 
+from django.contrib.auth import password_validation
 from django.core.exceptions import ValidationError
 from django.utils.translation import gettext_lazy as _
 
@@ -79,3 +80,22 @@ class PasswordRulesValidator:
 
     def get_help_text(self):
         return self.message
+
+
+REMOVE_SPECIAL_CHARS = str.maketrans("", "", string.punctuation)
+
+
+class CommonPasswordValidator(password_validation.CommonPasswordValidator):
+    """Django's list of ~20 000 common passwords, also checked without
+    special characters.
+
+    The list has almost no special characters, but our rules require one:
+    "Password123!" is not in the list and would pass. Without "!" it is
+    "password123", which is in the list -> rejected.
+    Same code and message as Django's ("password_too_common").
+    """
+
+    def validate(self, password, user=None):
+        # As is: catches list entries that have special characters ("p@ssw0rd")
+        super().validate(password, user)
+        super().validate(password.translate(REMOVE_SPECIAL_CHARS), user)
