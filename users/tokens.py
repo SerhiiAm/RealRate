@@ -77,9 +77,10 @@ def _revoke(outstanding, reason):
 def revoke_all_refresh_tokens(user_id, reason):
     """End all sessions: revoke every still active refresh token of the user.
 
-    reason: REUSE_DETECTED (theft) or PASSWORD_RESET. Only ROTATED tokens
-    count as theft when sent again (see rotate_refresh_token), so a token
-    revoked here never ends sessions created later.
+    reason: REUSE_DETECTED (theft), PASSWORD_RESET or PASSWORD_CHANGED.
+    Only ROTATED tokens count as theft when sent again (see
+    rotate_refresh_token), so a token revoked here never ends sessions
+    created later.
 
     Bulk inserts: the number of queries doesn't grow with the number of
     sessions. ignore_conflicts skips tokens that already have a row (both
@@ -124,8 +125,8 @@ def rotate_refresh_token(raw_token):
     if revocation is not None and revocation.reason == Reason.ROTATED:
         # Own transaction, committed even though this request fails
         revoke_all_refresh_tokens(outstanding.user_id, Reason.REUSE_DETECTED)
-    # LOGOUT / REUSE_DETECTED / PASSWORD_RESET: an old tab, a retry or
-    # another device after a password reset, not a theft
+    # LOGOUT / REUSE_DETECTED / PASSWORD_RESET / PASSWORD_CHANGED: an old tab,
+    # a retry or another device after a password reset or change, not a theft
     raise _invalid_refresh()
 
 

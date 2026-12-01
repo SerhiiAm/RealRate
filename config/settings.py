@@ -253,13 +253,15 @@ REST_FRAMEWORK = {
     "DEFAULT_PERMISSION_CLASSES": ("rest_framework.permissions.IsAuthenticated",),
     # One error format: {"code": ..., "message": ...} (see config/exceptions.py)
     "EXCEPTION_HANDLER": "config.exceptions.api_exception_handler",
-    # Counted per client IP. login: brute-force protection;
-    # verification_email / password_reset: someone flooding a mailbox
-    # with our emails
+    # Counted per client IP (per user when logged in). login: brute-force
+    # protection; verification_email / password_reset: someone flooding a
+    # mailbox with our emails; change_password: someone with a stolen
+    # session guessing the current password
     "DEFAULT_THROTTLE_RATES": {
         "login": "10/min",
         "verification_email": "5/hour",
         "password_reset": "5/hour",
+        "change_password": "10/hour",
     },
     # How many proxies (Nginx) stand in front of Django. 0 = trust only the
     # connection address; DRF's default (None) trusts any X-Forwarded-For

@@ -1,5 +1,5 @@
-"""Business logic of registration, email verification, login and password
-reset (views only accept and answer).
+"""Business logic of registration, email verification, login, password
+reset, profile and password change (views only accept and answer).
 
 Refresh and logout live in tokens.py.
 """
@@ -16,6 +16,7 @@ from .password_reset import password_reset_token, send_password_reset_email
 from .serializers import (
     EMAIL_TAKEN_CODE,
     EMAIL_TAKEN_MESSAGE,
+    current_password_invalid_errors,
     password_rules_errors,
 )
 from .tokens import revoke_all_refresh_tokens
@@ -145,6 +146,34 @@ def update_profile(user, **fields):
     for name, value in fields.items():
         setattr(user, name, value)
     user.save(update_fields=list(fields))
+
+
+def change_password(user, *, current_password, password):
+    """Change the password of the logged-in user; other devices log out.
+
+    All refresh tokens of the user are revoked (also this device's), then
+    this device gets a new pair: it stays logged in, the others don't.
+    A revoked token sent again is not a theft (reason PASSWORD_CHANGED).
+
+    The user's row is locked and the current password is checked again
+    under the lock (the serializer checked the row loaded before): two
+    submits at once are handled one after another, and the second one
+    already sees the new password -> "current password is incorrect".
+    """
+    with transaction.atomic():
+        user = User.objects.select_for_update().get(pk=user.pk)
+        if not user.check_password(current_password):
+            raise serializers.ValidationError(
+                {"current_password": current_password_invalid_errors()}
+            )
+
+        user.set_password(password)
+        user.save(update_fields=["password"])
+        revoke_all_refresh_tokens(
+            user.pk, RefreshTokenRevocation.Reason.PASSWORD_CHANGED
+        )
+        # After revoking: the new pair must not be revoked too
+        return log_in(user)
 
 
 def reset_password(*, uid, token, password):
