@@ -8,6 +8,7 @@ from django.urls import reverse
 from rest_framework.test import APIClient
 from rest_framework_simplejwt.tokens import AccessToken, RefreshToken
 
+from users import services
 from users.models import RefreshTokenRevocation, User
 from users.tests.errors import error, invalid_input
 
@@ -126,6 +127,60 @@ def test_old_device_after_change_is_not_a_theft(api_client, user):
 
     assert reason_of(new) is None
     assert refresh(new).status_code == 200
+
+
+# --- email "your password was changed" ---
+
+
+def test_change_sends_notice_with_forgot_password_link(
+    api_client, settings, mailoutbox, django_capture_on_commit_callbacks
+):
+    settings.FRONTEND_URL = "http://13.48.43.57/"  # trailing "/" is not doubled
+
+    with django_capture_on_commit_callbacks(execute=True):
+        change(api_client)
+
+    assert len(mailoutbox) == 1
+    email = mailoutbox[0]
+    assert email.to == ["ivan@mail.com"]
+    assert email.subject == "Пароль на RealRate змінено"
+    # A plain page link, no reset token: it must not expire
+    assert email.body == (
+        "Вітаємо!\n\n"
+        "Пароль вашого акаунта на RealRate щойно змінено.\n\n"
+        "Якщо це були ви, нічого робити не потрібно.\n\n"
+        "Якщо ви не змінювали пароль, хтось інший має доступ до вашого акаунта.\n"
+        "Відновіть пароль за посиланням — після цього всі пристрої буде "
+        "розлогінено:\n"
+        "http://13.48.43.57/forgot-password"
+    )
+
+
+def test_failed_change_sends_no_email(
+    api_client, mailoutbox, django_capture_on_commit_callbacks
+):
+    with django_capture_on_commit_callbacks(execute=True):
+        change(api_client, current="Wr0ng-pass!")
+
+    assert mailoutbox == []
+
+
+def test_no_email_if_change_is_rolled_back(
+    api_client, user, monkeypatch, mailoutbox, django_capture_on_commit_callbacks
+):
+    # Something fails after the email was queued: nothing is saved, so the
+    # owner must not be told that the password was changed
+    def broken_log_in(user):
+        raise RuntimeError("token error")
+
+    monkeypatch.setattr(services, "log_in", broken_log_in)
+
+    with django_capture_on_commit_callbacks(execute=True):
+        with pytest.raises(RuntimeError):
+            change(api_client)
+
+    assert mailoutbox == []
+    assert password_unchanged(user)
 
 
 # --- errors ---

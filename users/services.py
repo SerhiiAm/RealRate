@@ -12,7 +12,11 @@ from rest_framework.exceptions import APIException
 from rest_framework_simplejwt.tokens import RefreshToken
 
 from .models import RefreshTokenRevocation, User
-from .password_reset import password_reset_token, send_password_reset_email
+from .password_reset import (
+    password_reset_token,
+    send_password_changed_email,
+    send_password_reset_email,
+)
 from .serializers import (
     EMAIL_TAKEN_CODE,
     EMAIL_TAKEN_MESSAGE,
@@ -172,6 +176,8 @@ def change_password(user, *, current_password, password):
         revoke_all_refresh_tokens(
             user.pk, RefreshTokenRevocation.Reason.PASSWORD_CHANGED
         )
+        # Sent only if everything above is saved (on commit)
+        send_password_changed_email(user)
         # After revoking: the new pair must not be revoked too
         return log_in(user)
 

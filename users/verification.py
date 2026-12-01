@@ -96,11 +96,16 @@ def decode_uid(uid):
         return None
 
 
+def frontend_page(page):
+    """Address of a frontend page, e.g. "http://site/forgot-password"."""
+    # Without a trailing "/": "http://site/" must not give "http://site//verify-email"
+    return f"{settings.FRONTEND_URL.rstrip('/')}/{page}"
+
+
 def frontend_link(page, user, token):
     """Link from an email to a frontend page that sends uid and token to the API."""
     query = urlencode({"uid": encode_uid(user), "token": token})
-    # Without a trailing "/": "http://site/" must not give "http://site//verify-email"
-    return f"{settings.FRONTEND_URL.rstrip('/')}/{page}?{query}"
+    return f"{frontend_page(page)}?{query}"
 
 
 def verification_link(user):

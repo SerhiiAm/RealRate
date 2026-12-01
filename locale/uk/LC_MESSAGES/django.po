@@ -7,7 +7,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: PACKAGE VERSION\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-01 20:42+0100\n"
+"POT-Creation-Date: 2026-12-01 21:38+0100\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -116,11 +116,11 @@ msgstr "Відкликано після скидання пароля"
 msgid "Revoked after a password change"
 msgstr "Відкликано після зміни пароля"
 
-#: users/password_reset.py:17
+#: users/password_reset.py:18
 msgid "Reset your password on RealRate"
 msgstr "Відновлення пароля на RealRate"
 
-#: users/password_reset.py:19
+#: users/password_reset.py:20
 #, python-brace-format
 msgid ""
 "Hello!\n"
@@ -138,6 +138,34 @@ msgstr ""
 "\n"
 "Якщо ви не просили скинути пароль, просто проігноруйте цей лист: ваш пароль "
 "не зміниться."
+
+#: users/password_reset.py:37
+msgid "Your password on RealRate was changed"
+msgstr "Пароль на RealRate змінено"
+
+#: users/password_reset.py:39
+#, python-brace-format
+msgid ""
+"Hello!\n"
+"\n"
+"The password of your RealRate account has just been changed.\n"
+"\n"
+"If it was you, there is nothing to do.\n"
+"\n"
+"If you didn't change your password, someone else has access to your "
+"account.\n"
+"Reset your password with this link, then all devices will be logged out:\n"
+"{link}"
+msgstr ""
+"Вітаємо!\n"
+"\n"
+"Пароль вашого акаунта на RealRate щойно змінено.\n"
+"\n"
+"Якщо це були ви, нічого робити не потрібно.\n"
+"\n"
+"Якщо ви не змінювали пароль, хтось інший має доступ до вашого акаунта.\n"
+"Відновіть пароль за посиланням — після цього всі пристрої буде розлогінено:\n"
+"{link}"
 
 #: users/serializers.py:17
 msgid ""
@@ -213,7 +241,7 @@ msgstr "Вкажіть поточний пароль"
 msgid "New password must differ from the current one"
 msgstr "Новий пароль має відрізнятися від поточного"
 
-#: users/services.py:39
+#: users/services.py:43
 msgid "The link is invalid or expired"
 msgstr "Посилання недійсне або застаріле"
 
