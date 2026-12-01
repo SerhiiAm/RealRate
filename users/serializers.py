@@ -27,6 +27,7 @@ EMAIL_TAKEN_CODE = "email_taken"
 # otherwise anyone could find out which emails are registered
 INVALID_CREDENTIALS_MESSAGE = _("Invalid email or password")
 EMAIL_NOT_VERIFIED_MESSAGE = _("Please confirm your email")
+CURRENT_PASSWORD_INVALID_MESSAGE = _("Current password is incorrect")
 
 
 def required_messages(message):
@@ -89,6 +90,14 @@ def passwords_mismatch_errors(attrs):
     if attrs["password"] != attrs["password_confirm"]:
         return [ErrorDetail(_("Passwords do not match"), code="passwords_do_not_match")]
     return []
+
+
+def current_password_invalid_errors():
+    """Change password: wrong current password. Used by the serializer and by
+    the service (which checks the password again under the lock)."""
+    return [
+        ErrorDetail(CURRENT_PASSWORD_INVALID_MESSAGE, code="invalid_current_password")
+    ]
 
 
 class UserSerializer(serializers.ModelSerializer):
@@ -303,5 +312,45 @@ class PasswordResetConfirmSerializer(serializers.Serializer):
         errors = passwords_mismatch_errors(attrs)
         if errors:
             raise serializers.ValidationError({"password_confirm": errors})
+        attrs.pop("password_confirm")
+        return attrs
+
+
+class ChangePasswordSerializer(serializers.Serializer):
+    """Input of change password: the current password + the new one twice.
+
+    The user is the logged-in one (request.user). All field errors come at
+    once; "do not match" and "same as current" only when the fields are fine.
+    """
+
+    current_password = new_password_field(_("Enter your current password"))
+    password = new_password_field(_("Password is required"))
+    password_confirm = new_password_field(_("Please confirm your password"))
+
+    def validate_current_password(self, value):
+        if not self.context["request"].user.check_password(value):
+            raise serializers.ValidationError(current_password_invalid_errors())
+        return value
+
+    def validate_password(self, value):
+        # With the user: also "too similar to the email/name"
+        errors = password_rules_errors(value, self.context["request"].user)
+        if errors:
+            raise serializers.ValidationError(errors)
+        return value
+
+    def validate(self, attrs):
+        errors = {"password_confirm": passwords_mismatch_errors(attrs)}
+        if attrs["password"] == attrs["current_password"]:
+            errors["password"] = [
+                ErrorDetail(
+                    _("New password must differ from the current one"),
+                    code="password_same_as_current",
+                )
+            ]
+        errors = {field: items for field, items in errors.items() if items}
+        if errors:
+            raise serializers.ValidationError(errors)
+
         attrs.pop("password_confirm")
         return attrs

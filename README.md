@@ -116,6 +116,8 @@ Field codes:
 | `password_too_common` | password is too common |
 | `password_too_similar` | password is too similar to the email or name |
 | `passwords_do_not_match` | `password_confirm` differs from `password` |
+| `invalid_current_password` | current password is wrong (change password) |
+| `password_same_as_current` | new password is the same as the current one (change password) |
 
 Other codes:
 
@@ -125,7 +127,7 @@ Other codes:
 | `invalid_refresh_token` | 401 | refresh token expired, already used or logged out |
 | `email_not_verified` | 403 | right email and password, but the email is not confirmed yet (login) |
 | `invalid_link` | 400 | link from the email is invalid, expired or already used (email verification, password reset) |
-| `throttled` | 429 | too many login attempts or requests to send an email (verification again, password reset) |
+| `throttled` | 429 | too many login attempts, requests to send an email (verification again, password reset) or password changes |
 | `parse_error` | 400 | request body is not valid JSON |
 | `method_not_allowed` | 405 | wrong HTTP method |
 | `unsupported_media_type` | 415 | request body is not JSON or a form (e.g. `text/plain`) |
@@ -241,7 +243,7 @@ Server errors (`500`) and unknown URLs (`404`) are not in this format.
 - The access token can't be revoked: after logout it still works until it
   expires (max 15 minutes), so the frontend must delete both tokens.
 - If the refresh token can't be used (expired, already used, logged out,
-  password reset, account deactivated, email not confirmed), the answer is always
+  password reset or change, account deactivated, email not confirmed), the answer is always
   `401`, code `invalid_refresh_token`: the user has to log
   in again.
 
@@ -259,6 +261,23 @@ Server errors (`500`) and unknown URLs (`404`) are not in this format.
 - If any field is wrong, nothing is saved; all errors come at once.
 - Changing the name doesn't undo a change the admin makes at the same moment
   (e.g. deactivating the account).
+
+### Change password
+
+- Only for a logged-in user. Send `current_password`, `password` and
+  `password_confirm`.
+- The new password follows the same rules as in registration and must differ
+  from the current one. A wrong current password is a field error (`400`,
+  code `invalid_current_password`), not `401`: the user stays logged in.
+  All field errors come at once.
+- Success: `200` with a new token pair. This device stays logged in and must
+  store the new pair; other devices are logged out (their refresh tokens
+  stop working; access tokens still work until they expire, max 15 minutes).
+- A refresh token that stopped working because of a password change is not
+  treated as theft: sending it gets `401`, new sessions stay.
+- Two submits at the same moment: only one changes the password, the other
+  gets `invalid_current_password`.
+- At most 10 requests per hour per user, then `429`.
 
 API endpoints are documented in Swagger: http://localhost:8000/api/docs/
 

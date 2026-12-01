@@ -8,6 +8,7 @@ from rest_framework.throttling import ScopedRateThrottle
 from . import services
 from .serializers import (
     AuthResponseSerializer,
+    ChangePasswordSerializer,
     LoginSerializer,
     MessageSerializer,
     PasswordResetConfirmSerializer,
@@ -224,3 +225,26 @@ class MeView(generics.GenericAPIView):
         services.update_profile(request.user, **serializer.validated_data)
 
         return Response(UserSerializer(request.user).data, status=status.HTTP_200_OK)
+
+
+class ChangePasswordView(generics.GenericAPIView):
+    """Change my password: the current one + the new one twice.
+
+    Other devices are logged out (their refresh tokens stop working; access
+    tokens work until they expire, max 15 minutes). This device gets a new
+    token pair in the answer and must store it instead of the old one.
+    At most 10 requests per hour per user (guessing the current password).
+    """
+
+    serializer_class = ChangePasswordSerializer
+    throttle_classes = (ScopedRateThrottle,)
+    throttle_scope = "change_password"
+
+    @extend_schema(responses={200: TokenPairSerializer})
+    def post(self, request, *args, **kwargs):
+        serializer = self.get_serializer(data=request.data)
+        serializer.is_valid(raise_exception=True)
+
+        tokens = services.change_password(request.user, **serializer.validated_data)
+
+        return Response(tokens, status=status.HTTP_200_OK)
