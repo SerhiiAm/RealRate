@@ -42,6 +42,7 @@ def user_block(user):
         "first_name": user.first_name,
         "last_name": user.last_name,
         "role": "user",
+        "photo": None,
     }
 
 
@@ -55,7 +56,19 @@ def test_get_returns_my_profile(api_client, user):
         "first_name": "Іван",
         "last_name": "Шевченко",
         "role": "user",
+        "photo": None,
     }
+
+
+@pytest.mark.parametrize("method", ["get", "patch"])
+def test_photo_is_a_full_url(api_client, user, method):
+    # Only the name is stored in the database; the file itself is not needed here
+    user.photo.name = "users/photos/abc.jpg"
+    user.save()
+
+    response = getattr(api_client, method)(URL, {}, format="json")
+
+    assert response.json()["photo"] == "http://testserver/media/users/photos/abc.jpg"
 
 
 @pytest.mark.parametrize("method", ["get", "patch"])

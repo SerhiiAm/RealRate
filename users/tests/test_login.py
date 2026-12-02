@@ -53,10 +53,24 @@ def test_login_returns_user_and_tokens(api_client, user):
         "first_name": "Іван",
         "last_name": "Шевченко",
         "role": "user",
+        "photo": None,
     }
     assert set(body) == {"user", "access", "refresh"}
     assert str(AccessToken(body["access"])["user_id"]) == str(user.id)
     assert OutstandingToken.objects.filter(user=user).count() == 1
+
+
+def test_login_returns_full_photo_url(api_client, user):
+    user.photo.name = "users/photos/abc.jpg"
+    user.save()
+
+    response = api_client.post(
+        URL, {"email": "ivan@mail.com", "password": PASSWORD}, format="json"
+    )
+
+    assert response.json()["user"]["photo"] == (
+        "http://testserver/media/users/photos/abc.jpg"
+    )
 
 
 def test_login_sets_last_login(api_client, user):

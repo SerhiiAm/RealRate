@@ -253,6 +253,8 @@ Server errors (`500`) and unknown URLs (`404`) are not in this format.
   code `not_authenticated`; a deactivated user gets `401`, code
   `user_inactive`, at once (not only when the token expires).
 - View: the same user block as in the login response.
+- The user block has `photo`: a full URL of the profile photo, or `null`
+  when there is none (the photo is optional).
 - Change: only the first and last name. Send one or both; a field that is
   not sent stays as it is. Same rules as in registration; an empty
   `last_name` clears it. The answer is the updated user block.

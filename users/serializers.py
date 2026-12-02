@@ -101,11 +101,15 @@ def current_password_invalid_errors():
 
 
 class UserSerializer(serializers.ModelSerializer):
-    """User block in responses (login, email verification, /me)."""
+    """User block in responses (login, email verification, /me).
+
+    photo: full URL or null. Full only when the view passes the request in
+    the context, so always pass it.
+    """
 
     class Meta:
         model = User
-        fields = ("id", "email", "first_name", "last_name", "role")
+        fields = ("id", "email", "first_name", "last_name", "role", "photo")
         read_only_fields = fields
 
 

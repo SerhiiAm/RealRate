@@ -7,7 +7,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: PACKAGE VERSION\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-01 21:38+0100\n"
+"POT-Creation-Date: 2026-12-02 22:24+0100\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -60,59 +60,63 @@ msgstr "Права доступу"
 msgid "Important dates"
 msgstr "Важливі дати"
 
-#: users/models.py:12
+#: users/models.py:14
 msgid "User"
 msgstr "Користувач"
 
-#: users/models.py:13
+#: users/models.py:15
 msgid "Admin"
 msgstr "Адміністратор"
 
-#: users/models.py:29
+#: users/models.py:40
 msgid "The Email field must be set"
 msgstr "Потрібно вказати email"
 
-#: users/models.py:46
+#: users/models.py:57
 msgid "Superuser must have role=admin."
 msgstr "Суперкористувач повинен мати role=admin."
 
-#: users/models.py:59
+#: users/models.py:70
 msgid "email address"
 msgstr "email"
 
-#: users/models.py:62
+#: users/models.py:73
 msgid "role"
 msgstr "роль"
 
-#: users/models.py:69
+#: users/models.py:80
 msgid "email verified"
 msgstr "email підтверджено"
 
-#: users/models.py:81
+#: users/models.py:82
+msgid "photo"
+msgstr "фото"
+
+#: users/models.py:94
 msgid "A user with this email already exists."
 msgstr "Користувач із таким email уже існує."
 
-#: users/models.py:91
+#: users/models.py:104
 msgid "is_staff and is_superuser must match the role."
 msgstr "is_staff та is_superuser мають відповідати ролі."
 
-#: users/models.py:126
+#: users/models.py:139
 msgid "Exchanged for a new pair"
 msgstr "Обміняно на нову пару"
 
-#: users/models.py:127
+#: users/models.py:140
 msgid "Logged out"
 msgstr "Вихід з акаунта"
 
-#: users/models.py:128
+#: users/models.py:141
 msgid "Revoked after reuse was detected"
 msgstr "Відкликано після виявлення повторного використання"
 
-#: users/models.py:129
+#: users/models.py:142
 msgid "Revoked after a password reset"
 msgstr "Відкликано після скидання пароля"
 
-#: users/models.py:130
+#: users/models.py:143
 msgid "Revoked after a password change"
 msgstr "Відкликано після зміни пароля"
 
@@ -207,37 +211,37 @@ msgstr "Вкажіть ім’я"
 msgid "Passwords do not match"
 msgstr "Паролі не збігаються"
 
-#: users/serializers.py:150
+#: users/serializers.py:154
 msgid "Refresh token is required"
 msgstr "Потрібен refresh-токен"
 
-#: users/serializers.py:158 users/serializers.py:210 users/serializers.py:228
-#: users/serializers.py:284
+#: users/serializers.py:162 users/serializers.py:214 users/serializers.py:232
+#: users/serializers.py:288
 msgid "Email is required"
 msgstr "Вкажіть email"
 
-#: users/serializers.py:165 users/serializers.py:235 users/serializers.py:303
-#: users/serializers.py:327
+#: users/serializers.py:169 users/serializers.py:239 users/serializers.py:307
+#: users/serializers.py:331
 msgid "Password is required"
 msgstr "Вкажіть пароль"
 
-#: users/serializers.py:200 users/serializers.py:299
+#: users/serializers.py:204 users/serializers.py:303
 msgid "uid is required"
 msgstr "Відсутній uid"
 
-#: users/serializers.py:202 users/serializers.py:301
+#: users/serializers.py:206 users/serializers.py:305
 msgid "token is required"
 msgstr "Відсутній token"
 
-#: users/serializers.py:236 users/serializers.py:304 users/serializers.py:328
+#: users/serializers.py:240 users/serializers.py:308 users/serializers.py:332
 msgid "Please confirm your password"
 msgstr "Підтвердьте пароль"
 
-#: users/serializers.py:326
+#: users/serializers.py:330
 msgid "Enter your current password"
 msgstr "Вкажіть поточний пароль"
 
-#: users/serializers.py:347
+#: users/serializers.py:351
 msgid "New password must differ from the current one"
 msgstr "Новий пароль має відрізнятися від поточного"
 

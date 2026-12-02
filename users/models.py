@@ -1,3 +1,5 @@
+import uuid
+
 from django.contrib.auth.models import AbstractUser, BaseUserManager
 from django.db import models
 from django.db.models import Q
@@ -11,6 +13,15 @@ from .validators import validate_email_domain
 class Role(models.TextChoices):
     USER = "user", _("User")
     ADMIN = "admin", _("Admin")
+
+
+def user_photo_path(instance, filename):
+    """Random name: can't be guessed from the user id, and a new photo gets a
+    new URL, so browsers don't show the old one from their cache.
+
+    Always .jpg: every uploaded photo is saved as JPEG.
+    """
+    return f"users/photos/{uuid.uuid4().hex}.jpg"
 
 
 class UserManager(BaseUserManager):
@@ -67,6 +78,8 @@ class User(AbstractUser):
     # The user opened the link from the confirmation email.
     # Not is_active: that one is a ban by an admin, login answers differently.
     email_verified = models.BooleanField(_("email verified"), default=False)
+    # Optional: "" in the database when there is no photo
+    photo = models.ImageField(_("photo"), upload_to=user_photo_path, blank=True)
 
     USERNAME_FIELD = "email"
     REQUIRED_FIELDS = []

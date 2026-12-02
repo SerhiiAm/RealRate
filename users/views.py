@@ -28,9 +28,14 @@ REGISTERED_MESSAGE = _("We have sent you an email to confirm your email address"
 RESEND_MESSAGE = _("If this email is registered, we have sent you an email")
 
 
-def auth_response(user, tokens, status_code):
+def user_data(request, user):
+    """User block; the request makes the photo URL full (http://host/media/...)."""
+    return UserSerializer(user, context={"request": request}).data
+
+
+def auth_response(request, user, tokens, status_code):
     """Response of login and email verification: user block + token pair."""
-    return Response({"user": UserSerializer(user).data, **tokens}, status=status_code)
+    return Response({"user": user_data(request, user), **tokens}, status=status_code)
 
 
 def message_response(message, status_code):
@@ -88,7 +93,7 @@ class VerifyEmailView(PublicAuthViewMixin, generics.GenericAPIView):
 
         user, tokens = services.verify_email(**serializer.validated_data)
 
-        return auth_response(user, tokens, status.HTTP_200_OK)
+        return auth_response(request, user, tokens, status.HTTP_200_OK)
 
 
 class ResendVerificationView(PublicAuthViewMixin, generics.GenericAPIView):
@@ -162,7 +167,7 @@ class LoginView(PublicAuthViewMixin, generics.GenericAPIView):
 
         tokens = services.log_in(user)
 
-        return auth_response(user, tokens, status.HTTP_200_OK)
+        return auth_response(request, user, tokens, status.HTTP_200_OK)
 
 
 class RefreshView(PublicAuthViewMixin, generics.GenericAPIView):
@@ -214,7 +219,7 @@ class MeView(generics.GenericAPIView):
 
     @extend_schema(responses={200: UserSerializer})
     def get(self, request, *args, **kwargs):
-        return Response(UserSerializer(request.user).data, status=status.HTTP_200_OK)
+        return Response(user_data(request, request.user), status=status.HTTP_200_OK)
 
     @extend_schema(responses={200: UserSerializer})
     def patch(self, request, *args, **kwargs):
@@ -224,7 +229,7 @@ class MeView(generics.GenericAPIView):
 
         services.update_profile(request.user, **serializer.validated_data)
 
-        return Response(UserSerializer(request.user).data, status=status.HTTP_200_OK)
+        return Response(user_data(request, request.user), status=status.HTTP_200_OK)
 
 
 class ChangePasswordView(generics.GenericAPIView):
