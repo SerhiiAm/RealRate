@@ -7,7 +7,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: PACKAGE VERSION\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-02 22:24+0100\n"
+"POT-Creation-Date: 2026-12-02 22:46+0100\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -48,17 +48,25 @@ msgstr "Потрібно увійти в акаунт"
 msgid "Too many requests, try again later"
 msgstr "Забагато запитів, спробуйте пізніше"
 
-#: users/admin.py:18
+#: users/admin.py:15
+msgid "Remove photo"
+msgstr "Видалити фото"
+
+#: users/admin.py:30
 msgid "Personal info"
 msgstr "Особиста інформація"
 
-#: users/admin.py:19
+#: users/admin.py:33
 msgid "Permissions"
 msgstr "Права доступу"
 
-#: users/admin.py:20
+#: users/admin.py:34
 msgid "Important dates"
 msgstr "Важливі дати"
+
+#: users/admin.py:58 users/models.py:82
+msgid "photo"
+msgstr "фото"
 
 #: users/models.py:14
 msgid "User"
@@ -87,10 +95,6 @@ msgstr "роль"
 #: users/models.py:80
 msgid "email verified"
 msgstr "email підтверджено"
-
-#: users/models.py:82
-msgid "photo"
-msgstr "фото"
 
 #: users/models.py:94
 msgid "A user with this email already exists."
@@ -171,7 +175,15 @@ msgstr ""
 "Відновіть пароль за посиланням — після цього всі пристрої буде розлогінено:\n"
 "{link}"
 
-#: users/serializers.py:17
+#: users/photos.py:27
+msgid "Upload a JPEG, PNG or WebP image"
+msgstr "Завантажте зображення у форматі JPEG, PNG або WebP"
+
+#: users/photos.py:29
+msgid "The photo must be at most 5 MB"
+msgstr "Розмір фото — не більше 5 МБ"
+
+#: users/serializers.py:18
 msgid ""
 "Name must be 2–20 characters, start with a letter and contain only letters, "
 "hyphens, or apostrophes"
@@ -179,7 +191,7 @@ msgstr ""
 "Ім’я має містити 2–20 символів, починатися з літери й містити лише літери, "
 "дефіс або апостроф"
 
-#: users/serializers.py:21
+#: users/serializers.py:22
 msgid ""
 "Last name must be 2–20 characters, start with a letter and contain only "
 "letters, hyphens, or apostrophes"
@@ -187,65 +199,69 @@ msgstr ""
 "Прізвище має містити 2–20 символів, починатися з літери й містити лише "
 "літери, дефіс або апостроф"
 
-#: users/serializers.py:24
+#: users/serializers.py:25
 msgid "This email is already registered"
 msgstr "Цей email уже зареєстровано"
 
-#: users/serializers.py:28
+#: users/serializers.py:29
 msgid "Invalid email or password"
 msgstr "Неправильний email або пароль"
 
-#: users/serializers.py:29
+#: users/serializers.py:30
 msgid "Please confirm your email"
 msgstr "Підтвердіть email"
 
-#: users/serializers.py:30
+#: users/serializers.py:31
 msgid "Current password is incorrect"
 msgstr "Поточний пароль неправильний"
 
-#: users/serializers.py:50
+#: users/serializers.py:51
 msgid "Name is required"
 msgstr "Вкажіть ім’я"
 
-#: users/serializers.py:91
+#: users/serializers.py:92
 msgid "Passwords do not match"
 msgstr "Паролі не збігаються"
 
 #: users/serializers.py:154
+msgid "Choose a photo"
+msgstr "Оберіть фото"
+
+#: users/serializers.py:183
 msgid "Refresh token is required"
 msgstr "Потрібен refresh-токен"
 
-#: users/serializers.py:162 users/serializers.py:214 users/serializers.py:232
-#: users/serializers.py:288
+#: users/serializers.py:191 users/serializers.py:243 users/serializers.py:261
+#: users/serializers.py:317
 msgid "Email is required"
 msgstr "Вкажіть email"
 
-#: users/serializers.py:169 users/serializers.py:239 users/serializers.py:307
-#: users/serializers.py:331
+#: users/serializers.py:198 users/serializers.py:268 users/serializers.py:336
+#: users/serializers.py:360
 msgid "Password is required"
 msgstr "Вкажіть пароль"
 
-#: users/serializers.py:204 users/serializers.py:303
+#: users/serializers.py:233 users/serializers.py:332
 msgid "uid is required"
 msgstr "Відсутній uid"
 
-#: users/serializers.py:206 users/serializers.py:305
+#: users/serializers.py:235 users/serializers.py:334
 msgid "token is required"
 msgstr "Відсутній token"
 
-#: users/serializers.py:240 users/serializers.py:308 users/serializers.py:332
+#: users/serializers.py:269 users/serializers.py:337 users/serializers.py:361
 msgid "Please confirm your password"
 msgstr "Підтвердьте пароль"
 
-#: users/serializers.py:330
+#: users/serializers.py:359
 msgid "Enter your current password"
 msgstr "Вкажіть поточний пароль"
 
-#: users/serializers.py:351
+#: users/serializers.py:380
 msgid "New password must differ from the current one"
 msgstr "Новий пароль має відрізнятися від поточного"
 
-#: users/services.py:43
+#: users/services.py:46
 msgid "The link is invalid or expired"
 msgstr "Посилання недійсне або застаріле"
 
@@ -286,10 +302,10 @@ msgstr ""
 "\n"
 "Якщо ви не реєструвалися на RealRate, просто проігноруйте цей лист."
 
-#: users/views.py:26
+#: users/views.py:28
 msgid "We have sent you an email to confirm your email address"
 msgstr "Ми надіслали лист для підтвердження пошти"
 
-#: users/views.py:28
+#: users/views.py:30
 msgid "If this email is registered, we have sent you an email"
 msgstr "Якщо email зареєстровано, ми надіслали лист"

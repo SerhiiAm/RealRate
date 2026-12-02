@@ -1,6 +1,7 @@
 from django.utils.translation import gettext_lazy as _
 from drf_spectacular.utils import extend_schema
 from rest_framework import generics, status
+from rest_framework.parsers import MultiPartParser
 from rest_framework.permissions import AllowAny
 from rest_framework.response import Response
 from rest_framework.throttling import ScopedRateThrottle
@@ -13,6 +14,7 @@ from .serializers import (
     MessageSerializer,
     PasswordResetConfirmSerializer,
     PasswordResetSerializer,
+    PhotoSerializer,
     ProfileSerializer,
     RefreshSerializer,
     RegisterSerializer,
@@ -228,6 +230,39 @@ class MeView(generics.GenericAPIView):
         serializer.is_valid(raise_exception=True)
 
         services.update_profile(request.user, **serializer.validated_data)
+
+        return Response(user_data(request, request.user), status=status.HTTP_200_OK)
+
+
+class PhotoView(generics.GenericAPIView):
+    """My profile photo: upload or replace it (PUT), remove it (DELETE).
+
+    PUT takes multipart/form-data with the file in `photo`: JPEG, PNG or
+    WebP, at most 5 MB. It is saved shrunk to fit 512x512, as JPEG, without
+    EXIF (no GPS location). Both answer with the updated user block; DELETE
+    without a photo is not an error. At most 20 requests per hour per user.
+    """
+
+    serializer_class = PhotoSerializer
+    parser_classes = (MultiPartParser,)
+    throttle_classes = (ScopedRateThrottle,)
+    throttle_scope = "profile_photo"
+
+    @extend_schema(
+        request={"multipart/form-data": PhotoSerializer},
+        responses={200: UserSerializer},
+    )
+    def put(self, request, *args, **kwargs):
+        serializer = self.get_serializer(data=request.data)
+        serializer.is_valid(raise_exception=True)
+
+        services.set_photo(request.user, serializer.validated_data["photo"])
+
+        return Response(user_data(request, request.user), status=status.HTTP_200_OK)
+
+    @extend_schema(request=None, responses={200: UserSerializer})
+    def delete(self, request, *args, **kwargs):
+        services.remove_photo(request.user)
 
         return Response(user_data(request, request.user), status=status.HTTP_200_OK)
 

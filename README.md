@@ -264,6 +264,25 @@ Server errors (`500`) and unknown URLs (`404`) are not in this format.
 - Changing the name doesn't undo a change the admin makes at the same moment
   (e.g. deactivating the account).
 
+### Profile photo
+
+- Only for a logged-in user (access token), like the profile.
+- Upload or replace: `multipart/form-data` with the file in `photo` (JSON is
+  not accepted: `415`). The answer is the updated user block.
+- Only JPEG, PNG or WebP, recognized by the content, not by the file name;
+  anything else (or a broken file): `400`, code `invalid_image`.
+- At most 5 MB: otherwise `400`, code `photo_too_large`.
+- No file: `400`, code `required`.
+- The photo is saved shrunk to fit 512×512 (proportions kept, a smaller one
+  is not enlarged), turned the right way up, as JPEG; a transparent
+  background becomes white. EXIF (camera data, GPS location) is not kept.
+- A new photo gets a new URL; the old file is deleted.
+- Remove: the answer is the user block with `photo: null`; removing when
+  there is no photo is not an error.
+- At most 20 uploads and removals per hour per user; then `429`.
+- An admin can only see and remove a user's photo in the admin panel, not
+  upload one. Deleting a user deletes their photo file too.
+
 ### Change password
 
 - Only for a logged-in user. Send `current_password`, `password` and
