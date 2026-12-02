@@ -127,6 +127,7 @@ def test_verify_confirms_email_and_logs_in(api_client, user):
         "first_name": "Іван",
         "last_name": "Шевченко",
         "role": "user",
+        "photo": None,
     }
     assert set(body) == {"user", "access", "refresh"}
     assert str(AccessToken(body["access"])["user_id"]) == str(user.id)

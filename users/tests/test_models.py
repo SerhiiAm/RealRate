@@ -1,12 +1,32 @@
+import re
+
 import pytest
 from django.contrib.auth import authenticate
 from django.db import IntegrityError, transaction
 
-from users.models import Role, User
+from users.models import Role, User, user_photo_path
 
 PASSWORD = "Str0ng-pass!"
 
 pytestmark = pytest.mark.django_db
+
+
+def test_user_has_no_photo_by_default():
+    user = User.objects.create_user("ivan@mail.com", PASSWORD)
+
+    user.refresh_from_db()
+    assert user.photo.name == ""
+
+
+def test_photo_path_is_random_and_always_jpg():
+    user = User(id=5)
+
+    first = user_photo_path(user, "my-cat.PNG")
+    second = user_photo_path(user, "my-cat.PNG")
+
+    # 32 random hex chars: neither the user id nor the uploaded name is in it
+    assert re.fullmatch(r"users/photos/[0-9a-f]{32}\.jpg", first)
+    assert first != second
 
 
 def test_create_user_lowercases_whole_email():

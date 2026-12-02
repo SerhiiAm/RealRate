@@ -1,10 +1,12 @@
 """Business logic of registration, email verification, login, password
-reset, profile and password change (views only accept and answer).
+reset, profile, profile photo and password change (views only accept and
+answer).
 
 Refresh and logout live in tokens.py.
 """
 
 from django.contrib.auth.models import update_last_login
+from django.core.files.storage import default_storage
 from django.db import IntegrityError, transaction
 from django.utils.translation import gettext_lazy as _
 from rest_framework import serializers
@@ -17,6 +19,7 @@ from .password_reset import (
     send_password_changed_email,
     send_password_reset_email,
 )
+from .photos import delete_photo_file_on_commit
 from .serializers import (
     EMAIL_TAKEN_CODE,
     EMAIL_TAKEN_MESSAGE,
@@ -150,6 +153,44 @@ def update_profile(user, **fields):
     for name, value in fields.items():
         setattr(user, name, value)
     user.save(update_fields=list(fields))
+
+
+def set_photo(user, photo):
+    """Save a new profile photo (already checked by prepare_photo).
+
+    The user's row is locked: two uploads at once are handled one after
+    another, and each deletes the photo it replaced, so no file is left
+    behind. The old file is deleted only after the save; if anything fails,
+    the new file is deleted and the old photo stays.
+    """
+    new_name = None
+    try:
+        with transaction.atomic():
+            locked = User.objects.select_for_update().get(pk=user.pk)
+            old_name = locked.photo.name
+            # Writes the file; the name comes from user_photo_path
+            locked.photo.save("photo.jpg", photo, save=False)
+            new_name = locked.photo.name
+            locked.save(update_fields=["photo"])
+            delete_photo_file_on_commit(old_name)
+    except Exception:
+        if new_name:
+            default_storage.delete(new_name)
+        raise
+    # The caller's object shows the new photo in the answer
+    user.photo = new_name
+
+
+def remove_photo(user):
+    """Remove the profile photo. No photo -> nothing to do, not an error."""
+    with transaction.atomic():
+        locked = User.objects.select_for_update().get(pk=user.pk)
+        old_name = locked.photo.name
+        if old_name:
+            locked.photo = ""
+            locked.save(update_fields=["photo"])
+            delete_photo_file_on_commit(old_name)
+    user.photo = ""
 
 
 def change_password(user, *, current_password, password):

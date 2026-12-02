@@ -1,11 +1,14 @@
 from django.contrib.auth import authenticate, password_validation
 from django.core.exceptions import ValidationError as DjangoValidationError
 from django.utils.translation import gettext_lazy as _
+from drf_spectacular.types import OpenApiTypes
+from drf_spectacular.utils import extend_schema_field
 from rest_framework import exceptions, serializers
 from rest_framework.exceptions import ErrorDetail
 from rest_framework.fields import get_error_detail
 
 from .models import User
+from .photos import INVALID_IMAGE_CODE, INVALID_IMAGE_MESSAGE, prepare_photo
 from .validators import (
     EMAIL_INVALID_MESSAGE,
     normalize_and_validate_name,
@@ -101,11 +104,15 @@ def current_password_invalid_errors():
 
 
 class UserSerializer(serializers.ModelSerializer):
-    """User block in responses (login, email verification, /me)."""
+    """User block in responses (login, email verification, /me).
+
+    photo: full URL or null. Full only when the view passes the request in
+    the context, so always pass it.
+    """
 
     class Meta:
         model = User
-        fields = ("id", "email", "first_name", "last_name", "role")
+        fields = ("id", "email", "first_name", "last_name", "role", "photo")
         read_only_fields = fields
 
 
@@ -123,6 +130,36 @@ class ProfileSerializer(serializers.Serializer):
 
     def validate_last_name(self, value):
         return validated_last_name(value)
+
+
+# A file in Swagger (a "choose file" button), not a URL string
+@extend_schema_field(OpenApiTypes.BINARY)
+class PhotoField(serializers.FileField):
+    """The uploaded file. Anything that is not a file gets the same error as
+    a file that is not an image: for the user it is one case."""
+
+    def to_internal_value(self, data):
+        if data == "":  # the form field was sent without a file
+            self.fail("required")
+        try:
+            return super().to_internal_value(data)
+        except serializers.ValidationError:
+            raise serializers.ValidationError(
+                INVALID_IMAGE_MESSAGE, code=INVALID_IMAGE_CODE
+            ) from None
+
+
+class PhotoSerializer(serializers.Serializer):
+    """Profile photo upload (PUT /me/photo/), multipart/form-data."""
+
+    # Empty file allowed here: Pillow rejects it as "not an image"
+    photo = PhotoField(
+        allow_empty_file=True,
+        error_messages=required_messages(_("Choose a photo")),
+    )
+
+    def validate_photo(self, value):
+        return prepare_photo(value)
 
 
 class AuthResponseSerializer(serializers.Serializer):

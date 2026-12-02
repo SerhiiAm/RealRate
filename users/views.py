@@ -1,6 +1,7 @@
 from django.utils.translation import gettext_lazy as _
 from drf_spectacular.utils import extend_schema
 from rest_framework import generics, status
+from rest_framework.parsers import MultiPartParser
 from rest_framework.permissions import AllowAny
 from rest_framework.response import Response
 from rest_framework.throttling import ScopedRateThrottle
@@ -13,6 +14,7 @@ from .serializers import (
     MessageSerializer,
     PasswordResetConfirmSerializer,
     PasswordResetSerializer,
+    PhotoSerializer,
     ProfileSerializer,
     RefreshSerializer,
     RegisterSerializer,
@@ -28,9 +30,14 @@ REGISTERED_MESSAGE = _("We have sent you an email to confirm your email address"
 RESEND_MESSAGE = _("If this email is registered, we have sent you an email")
 
 
-def auth_response(user, tokens, status_code):
+def user_data(request, user):
+    """User block; the request makes the photo URL full (http://host/media/...)."""
+    return UserSerializer(user, context={"request": request}).data
+
+
+def auth_response(request, user, tokens, status_code):
     """Response of login and email verification: user block + token pair."""
-    return Response({"user": UserSerializer(user).data, **tokens}, status=status_code)
+    return Response({"user": user_data(request, user), **tokens}, status=status_code)
 
 
 def message_response(message, status_code):
@@ -88,7 +95,7 @@ class VerifyEmailView(PublicAuthViewMixin, generics.GenericAPIView):
 
         user, tokens = services.verify_email(**serializer.validated_data)
 
-        return auth_response(user, tokens, status.HTTP_200_OK)
+        return auth_response(request, user, tokens, status.HTTP_200_OK)
 
 
 class ResendVerificationView(PublicAuthViewMixin, generics.GenericAPIView):
@@ -162,7 +169,7 @@ class LoginView(PublicAuthViewMixin, generics.GenericAPIView):
 
         tokens = services.log_in(user)
 
-        return auth_response(user, tokens, status.HTTP_200_OK)
+        return auth_response(request, user, tokens, status.HTTP_200_OK)
 
 
 class RefreshView(PublicAuthViewMixin, generics.GenericAPIView):
@@ -214,7 +221,7 @@ class MeView(generics.GenericAPIView):
 
     @extend_schema(responses={200: UserSerializer})
     def get(self, request, *args, **kwargs):
-        return Response(UserSerializer(request.user).data, status=status.HTTP_200_OK)
+        return Response(user_data(request, request.user), status=status.HTTP_200_OK)
 
     @extend_schema(responses={200: UserSerializer})
     def patch(self, request, *args, **kwargs):
@@ -224,7 +231,40 @@ class MeView(generics.GenericAPIView):
 
         services.update_profile(request.user, **serializer.validated_data)
 
-        return Response(UserSerializer(request.user).data, status=status.HTTP_200_OK)
+        return Response(user_data(request, request.user), status=status.HTTP_200_OK)
+
+
+class PhotoView(generics.GenericAPIView):
+    """My profile photo: upload or replace it (PUT), remove it (DELETE).
+
+    PUT takes multipart/form-data with the file in `photo`: JPEG, PNG or
+    WebP, at most 5 MB. It is saved shrunk to fit 512x512, as JPEG, without
+    EXIF (no GPS location). Both answer with the updated user block; DELETE
+    without a photo is not an error. At most 20 requests per hour per user.
+    """
+
+    serializer_class = PhotoSerializer
+    parser_classes = (MultiPartParser,)
+    throttle_classes = (ScopedRateThrottle,)
+    throttle_scope = "profile_photo"
+
+    @extend_schema(
+        request={"multipart/form-data": PhotoSerializer},
+        responses={200: UserSerializer},
+    )
+    def put(self, request, *args, **kwargs):
+        serializer = self.get_serializer(data=request.data)
+        serializer.is_valid(raise_exception=True)
+
+        services.set_photo(request.user, serializer.validated_data["photo"])
+
+        return Response(user_data(request, request.user), status=status.HTTP_200_OK)
+
+    @extend_schema(request=None, responses={200: UserSerializer})
+    def delete(self, request, *args, **kwargs):
+        services.remove_photo(request.user)
+
+        return Response(user_data(request, request.user), status=status.HTTP_200_OK)
 
 
 class ChangePasswordView(generics.GenericAPIView):
