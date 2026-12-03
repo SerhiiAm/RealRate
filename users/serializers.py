@@ -17,12 +17,12 @@ from .validators import (
 from .verification import verification_required
 
 FIRST_NAME_MESSAGE = _(
-    "Name must be 2–20 characters, start with a letter and contain only "
-    "letters, hyphens, or apostrophes"
+    "Name must be 2–20 characters, start and end with a letter and contain "
+    "only letters, hyphens, or apostrophes"
 )
 LAST_NAME_MESSAGE = _(
-    "Last name must be 2–20 characters, start with a letter and contain only "
-    "letters, hyphens, or apostrophes"
+    "Last name must be 2–20 characters, start and end with a letter and "
+    "contain only letters, hyphens, or apostrophes"
 )
 EMAIL_TAKEN_MESSAGE = _("This email is already registered")
 EMAIL_TAKEN_CODE = "email_taken"

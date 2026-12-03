@@ -7,7 +7,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: PACKAGE VERSION\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-02 22:46+0100\n"
+"POT-Creation-Date: 2026-12-03 21:13+0100\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -183,81 +183,81 @@ msgstr "Завантажте зображення у форматі JPEG, PNG а
 msgid "The photo must be at most 5 MB"
 msgstr "Розмір фото — не більше 5 МБ"
 
-#: users/serializers.py:18
+#: users/serializers.py:20
 msgid ""
-"Name must be 2–20 characters, start with a letter and contain only letters, "
-"hyphens, or apostrophes"
-msgstr ""
-"Ім’я має містити 2–20 символів, починатися з літери й містити лише літери, "
-"дефіс або апостроф"
-
-#: users/serializers.py:22
-msgid ""
-"Last name must be 2–20 characters, start with a letter and contain only "
+"Name must be 2–20 characters, start and end with a letter and contain only "
 "letters, hyphens, or apostrophes"
 msgstr ""
-"Прізвище має містити 2–20 символів, починатися з літери й містити лише "
-"літери, дефіс або апостроф"
+"Ім’я має містити 2–20 символів, починатися й закінчуватися літерою та "
+"містити лише літери, дефіс або апостроф"
 
-#: users/serializers.py:25
+#: users/serializers.py:24
+msgid ""
+"Last name must be 2–20 characters, start and end with a letter and contain "
+"only letters, hyphens, or apostrophes"
+msgstr ""
+"Прізвище має містити 2–20 символів, починатися й закінчуватися літерою та "
+"містити лише літери, дефіс або апостроф"
+
+#: users/serializers.py:27
 msgid "This email is already registered"
 msgstr "Цей email уже зареєстровано"
 
-#: users/serializers.py:29
+#: users/serializers.py:31
 msgid "Invalid email or password"
 msgstr "Неправильний email або пароль"
 
-#: users/serializers.py:30
+#: users/serializers.py:32
 msgid "Please confirm your email"
 msgstr "Підтвердіть email"
 
-#: users/serializers.py:31
+#: users/serializers.py:33
 msgid "Current password is incorrect"
 msgstr "Поточний пароль неправильний"
 
-#: users/serializers.py:51
+#: users/serializers.py:53
 msgid "Name is required"
 msgstr "Вкажіть ім’я"
 
-#: users/serializers.py:92
+#: users/serializers.py:94
 msgid "Passwords do not match"
 msgstr "Паролі не збігаються"
 
-#: users/serializers.py:154
+#: users/serializers.py:158
 msgid "Choose a photo"
 msgstr "Оберіть фото"
 
-#: users/serializers.py:183
+#: users/serializers.py:187
 msgid "Refresh token is required"
 msgstr "Потрібен refresh-токен"
 
-#: users/serializers.py:191 users/serializers.py:243 users/serializers.py:261
-#: users/serializers.py:317
+#: users/serializers.py:195 users/serializers.py:247 users/serializers.py:265
+#: users/serializers.py:321
 msgid "Email is required"
 msgstr "Вкажіть email"
 
-#: users/serializers.py:198 users/serializers.py:268 users/serializers.py:336
-#: users/serializers.py:360
+#: users/serializers.py:202 users/serializers.py:272 users/serializers.py:340
+#: users/serializers.py:364
 msgid "Password is required"
 msgstr "Вкажіть пароль"
 
-#: users/serializers.py:233 users/serializers.py:332
+#: users/serializers.py:237 users/serializers.py:336
 msgid "uid is required"
 msgstr "Відсутній uid"
 
-#: users/serializers.py:235 users/serializers.py:334
+#: users/serializers.py:239 users/serializers.py:338
 msgid "token is required"
 msgstr "Відсутній token"
 
-#: users/serializers.py:269 users/serializers.py:337 users/serializers.py:361
+#: users/serializers.py:273 users/serializers.py:341 users/serializers.py:365
 msgid "Please confirm your password"
 msgstr "Підтвердьте пароль"
 
-#: users/serializers.py:359
+#: users/serializers.py:363
 msgid "Enter your current password"
 msgstr "Вкажіть поточний пароль"
 
-#: users/serializers.py:380
+#: users/serializers.py:384
 msgid "New password must differ from the current one"
 msgstr "Новий пароль має відрізнятися від поточного"
 
@@ -273,7 +273,7 @@ msgstr "Refresh-токен недійсний або прострочений"
 msgid "Please enter a valid email address"
 msgstr "Введіть коректну адресу електронної пошти"
 
-#: users/validators.py:66
+#: users/validators.py:67
 msgid ""
 "Password must be 8–64 characters, include at least 1 uppercase letter, 1 "
 "number, 1 special character, and no spaces"
