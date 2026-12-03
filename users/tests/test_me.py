@@ -132,6 +132,8 @@ def test_patch_changes_only_sent_fields(api_client, user, data, stored):
         ({"first_name": "Іван2"}, {"first_name": [FIRST_NAME_INVALID]}),
         ({"last_name": None}, {"last_name": [LAST_NAME_INVALID]}),
         ({"last_name": "К"}, {"last_name": [LAST_NAME_INVALID]}),
+        ({"first_name": "Петро'"}, {"first_name": [FIRST_NAME_INVALID]}),
+        ({"last_name": "Шевченко'"}, {"last_name": [LAST_NAME_INVALID]}),
         # both wrong: all errors at once, nothing is saved
         (
             {"first_name": "І", "last_name": "К"},

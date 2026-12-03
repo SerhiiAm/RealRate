@@ -165,8 +165,9 @@ Server errors (`500`) and unknown URLs (`404`) are not in this format.
 
 - Fields: `email`, `first_name`, `password`, `password_confirm` are required;
   `last_name` is optional (stored as empty).
-- First and last name: 2–20 characters, start with a letter; only Ukrainian
-  or Latin letters, hyphen and apostrophes (`'` `’` `ʼ`); no spaces or digits.
+- First and last name: 2–20 characters, start and end with a letter; only
+  Ukrainian or Latin letters, hyphen and apostrophes (`'` `’` `ʼ`); no spaces
+  or digits.
   Letters `Ё Ъ Ы Э` are not accepted.
 - Registration does NOT log the user in: the answer is `201` with a message
   only (no tokens), and an email with a confirmation link is sent.
