@@ -149,6 +149,11 @@ def test_register_accepts_and_normalizes(api_client, changes, field, stored):
         ({"first_name": "І"}, {"first_name": [FIRST_NAME_INVALID]}),
         ({"first_name": "А" * 21}, {"first_name": [FIRST_NAME_INVALID]}),
         ({"first_name": "-Іван"}, {"first_name": [FIRST_NAME_INVALID]}),
+        # bugs TP2-149, TP2-150: a name must also end with a letter
+        ({"first_name": "Іван'"}, {"first_name": [FIRST_NAME_INVALID]}),
+        ({"first_name": "Іван’"}, {"first_name": [FIRST_NAME_INVALID]}),
+        ({"first_name": "Іванʼ"}, {"first_name": [FIRST_NAME_INVALID]}),
+        ({"first_name": "Іван-"}, {"first_name": [FIRST_NAME_INVALID]}),
         ({"first_name": "Анна Марія"}, {"first_name": [FIRST_NAME_INVALID]}),
         ({"first_name": "Іван2"}, {"first_name": [FIRST_NAME_INVALID]}),
         ({"first_name": "Ыван"}, {"first_name": [FIRST_NAME_INVALID]}),
@@ -156,6 +161,8 @@ def test_register_accepts_and_normalizes(api_client, changes, field, stored):
         # not a missing one (so "invalid", not "required")
         ({"last_name": "К"}, {"last_name": [LAST_NAME_INVALID]}),
         ({"last_name": None}, {"last_name": [LAST_NAME_INVALID]}),
+        ({"last_name": "Шевченко'"}, {"last_name": [LAST_NAME_INVALID]}),
+        ({"last_name": "Шевченко-"}, {"last_name": [LAST_NAME_INVALID]}),
         # password
         ({"password": ...}, {"password": [("required", "Вкажіть пароль")]}),
         (

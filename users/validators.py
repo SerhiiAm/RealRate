@@ -40,6 +40,7 @@ def normalize_and_validate_name(value, message):
     is_valid = (
         NAME_MIN_LENGTH <= len(name) <= NAME_MAX_LENGTH
         and name[0] in NAME_LETTERS
+        and name[-1] in NAME_LETTERS
         and set(name) <= NAME_LETTERS | NAME_SYMBOLS
     )
     if not is_valid:
