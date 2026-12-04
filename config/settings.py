@@ -40,6 +40,16 @@ CORS_ALLOWED_ORIGINS = env_list(
     "http://localhost:5173,http://127.0.0.1:5173",
 )
 
+# Site addresses (scheme://host) from which forms with cookies, e.g. the
+# Django admin login, are accepted over HTTPS. Not needed for local http.
+CSRF_TRUSTED_ORIGINS = env_list(os.environ, "DJANGO_CSRF_TRUSTED_ORIGINS", "")
+
+# Behind an HTTPS proxy (Nginx) that always sets X-Forwarded-Proto: trust it,
+# so Django knows the request came over HTTPS (https:// links, e.g. photos).
+# Never turn on without such a proxy: clients could fake the header.
+if os.environ.get("DJANGO_SECURE_PROXY_SSL_HEADER", "False") == "True":
+    SECURE_PROXY_SSL_HEADER = ("HTTP_X_FORWARDED_PROTO", "https")
+
 
 # Application definition
 
