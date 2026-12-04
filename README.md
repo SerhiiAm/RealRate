@@ -85,6 +85,10 @@ Migrations are not applied automatically here. After pulling new code, run
 - Browser pages may call the API only from allowed frontend addresses (CORS):
   by default the local frontend dev server `http://localhost:5173` and
   `http://127.0.0.1:5173`; others are set in `DJANGO_CORS_ALLOWED_ORIGINS`.
+- Over HTTPS the Django admin login works only from site addresses listed in
+  `DJANGO_CSRF_TRUSTED_ORIGINS`, otherwise `403`.
+- Links built by the server (e.g. photo URLs) start with `https://` only when
+  `DJANGO_SECURE_PROXY_SSL_HEADER=True` (Nginx must set `X-Forwarded-Proto`).
 
 ## Errors
 
