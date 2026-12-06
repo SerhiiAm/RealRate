@@ -7,6 +7,7 @@ from types import SimpleNamespace
 import pytest
 from django.contrib.admin.sites import site
 from django.core.cache import cache
+from django.core.files.storage import FileSystemStorage
 from django.core.files.uploadedfile import SimpleUploadedFile
 from django.db import connection, transaction
 from django.db.models.fields.files import FieldFile
@@ -262,6 +263,25 @@ def test_new_photo_replaces_old_and_old_file_is_deleted(
 
     assert new != old  # new URL: browsers don't show the old one from cache
     assert stored_files(media) == [new.split("/")[-1]]
+
+
+def test_failed_old_file_deletion_still_answers_with_new_photo(
+    api_client, user, media, monkeypatch, caplog, django_capture_on_commit_callbacks
+):
+    old = uploaded(api_client, user, django_capture_on_commit_callbacks)
+
+    def broken_delete(self, name):
+        raise OSError("storage is not answering")
+
+    monkeypatch.setattr(FileSystemStorage, "delete", broken_delete)
+
+    with django_capture_on_commit_callbacks(execute=True):
+        response = upload(api_client)
+
+    assert response.status_code == 200
+    user.refresh_from_db()
+    assert user.photo.name != old
+    assert "storage is not answering" in caplog.text
 
 
 def test_failed_save_keeps_old_photo_and_removes_new_file(
