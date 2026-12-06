@@ -87,7 +87,7 @@ Migrations are not applied automatically here. After pulling new code, run
   `http://127.0.0.1:5173`; others are set in `DJANGO_CORS_ALLOWED_ORIGINS`.
 - Over HTTPS the Django admin login works only from site addresses listed in
   `DJANGO_CSRF_TRUSTED_ORIGINS`, otherwise `403`.
-- Links built by the server (e.g. photo URLs) start with `https://` only when
+- Links built by the server start with `https://` only when
   `DJANGO_SECURE_PROXY_SSL_HEADER=True` (Nginx must set `X-Forwarded-Proto`).
 
 ## Errors
@@ -281,7 +281,11 @@ Server errors (`500`) and unknown URLs (`404`) are not in this format.
 - The photo is saved shrunk to fit 512×512 (proportions kept, a smaller one
   is not enlarged), turned the right way up, as JPEG; a transparent
   background becomes white. EXIF (camera data, GPS location) is not kept.
-- A new photo gets a new URL; the old file is deleted.
+- Where photos are kept: with `AWS_STORAGE_BUCKET_NAME` set, in that S3
+  bucket (the URL points straight to the bucket); without it, on disk in
+  `media/` (locally).
+- A new photo gets a new URL; the old file is deleted. If deleting the old
+  file fails, the new photo is still saved and the answer is `200`.
 - Remove: the answer is the user block with `photo: null`; removing when
   there is no photo is not an error.
 - At most 20 uploads and removals per hour per user; then `429`.

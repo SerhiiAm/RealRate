@@ -87,7 +87,8 @@ def delete_photo_file_on_commit(name):
     """Delete the file only when the database change is saved.
 
     If the change is rolled back, the database still points to this file,
-    so it must stay.
+    so it must stay. If deleting fails (e.g. S3 doesn't answer), the change
+    is already saved: the error is only logged, the user still gets 200.
     """
     if name:
-        transaction.on_commit(lambda: default_storage.delete(name))
+        transaction.on_commit(lambda: default_storage.delete(name), robust=True)

@@ -170,6 +170,7 @@ STATIC_URL = "static/"
 STATIC_ROOT = BASE_DIR / "staticfiles"
 
 STORAGES = {
+    # Uploaded files (photos): on this computer's disk (MEDIA_ROOT)
     "default": {
         "BACKEND": "django.core.files.storage.FileSystemStorage",
     },
@@ -183,6 +184,26 @@ STORAGES = {
 # User-uploaded files (photos, documents)
 MEDIA_URL = "media/"
 MEDIA_ROOT = BASE_DIR / "media"
+
+# Server: uploaded files go to an Amazon S3 bucket instead of the disk.
+# Photo URLs then point straight to the bucket, so it must allow public
+# reading. AWS access is not set here: boto3 finds it itself (server role
+# or AWS_ACCESS_KEY_ID / AWS_SECRET_ACCESS_KEY).
+AWS_STORAGE_BUCKET_NAME = os.environ.get("AWS_STORAGE_BUCKET_NAME", "").strip()
+if AWS_STORAGE_BUCKET_NAME:
+    STORAGES["default"] = {
+        "BACKEND": "storages.backends.s3.S3Storage",
+        "OPTIONS": {
+            "bucket_name": AWS_STORAGE_BUCKET_NAME,
+            "region_name": os.environ.get("AWS_S3_REGION_NAME") or None,
+            # Access comes from the bucket's own settings, not per file
+            "default_acl": None,
+            # Plain links that never expire (no signature in the URL)
+            "querystring_auth": False,
+            # Links with the region: https://<bucket>.s3.<region>.amazonaws.com
+            "addressing_style": "virtual",
+        },
+    }
 
 
 # Email
