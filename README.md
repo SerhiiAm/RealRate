@@ -4,11 +4,12 @@ Platform for honest ratings and reviews — backend API (Django + DRF).
 
 ## Status
 
-Early setup. Ready: Django + DRF skeleton, PostgreSQL, Docker for local development,
+In development. Ready: Django + DRF skeleton, PostgreSQL, Docker for local development,
 custom User model (login by email, case-insensitive), user roles (user / admin),
 auth API: registration with email verification, login, refresh, logout,
-password reset ("forgot password").
-Not yet: profile (`/me`).
+password reset ("forgot password"); profile with photo and password change;
+list of cities.
+Not yet: establishments and reviews.
 
 ## Tech stack
 
@@ -80,8 +81,8 @@ Migrations are not applied automatically here. After pulling new code, run
 - Every endpoint requires a logged-in user (`Authorization: Bearer <access>`),
   otherwise `401`.
 - Open to everyone: registration, email verification (and sending the email
-  again), login, refresh, logout, password reset and API docs (`/api/docs/`,
-  `/api/schema/`).
+  again), login, refresh, logout, password reset, the list of cities and
+  API docs (`/api/docs/`, `/api/schema/`).
 - Browser pages may call the API only from allowed frontend addresses (CORS):
   by default the local frontend dev server `http://localhost:5173` and
   `http://127.0.0.1:5173`; others are set in `DJANGO_CORS_ALLOWED_ORIGINS`.
@@ -314,6 +315,19 @@ Server errors (`500`) and unknown URLs (`404`) are not in this format.
 - At most 10 requests per hour per user, then `429`.
 
 API endpoints are documented in Swagger: http://localhost:8000/api/docs/
+
+## Places
+
+### Cities
+
+- The list of cities is public. An expired or broken token sent with the
+  request is ignored, not answered with `401`.
+- The list has all cities, sorted by name and without pages. Inactive ones
+  are there too, with `is_active: false`.
+- The cities (24 regional centres of Ukraine and Сімферополь) are added by
+  a data migration, all active. A new city = a new data migration.
+- An admin can only switch a city on or off in the admin panel: not add,
+  rename or delete it. The API can't change cities at all.
 
 ## Emails
 

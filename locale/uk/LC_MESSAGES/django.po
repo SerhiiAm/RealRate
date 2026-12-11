@@ -7,7 +7,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: PACKAGE VERSION\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-03 21:13+0100\n"
+"POT-Creation-Date: 2026-12-11 21:32+0100\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -47,6 +47,22 @@ msgstr "Потрібно увійти в акаунт"
 #: config/exceptions.py:31
 msgid "Too many requests, try again later"
 msgstr "Забагато запитів, спробуйте пізніше"
+
+#: places/models.py:6
+msgid "name"
+msgstr "назва"
+
+#: places/models.py:7
+msgid "active"
+msgstr "активно"
+
+#: places/models.py:13
+msgid "city"
+msgstr "місто"
+
+#: places/models.py:14
+msgid "cities"
+msgstr "міста"
 
 #: users/admin.py:15
 msgid "Remove photo"
