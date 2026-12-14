@@ -1,6 +1,6 @@
 from django.contrib import admin
 
-from .models import City, Establishment
+from .models import City, Establishment, EstablishmentPhoto
 
 
 @admin.register(City)
@@ -20,6 +20,12 @@ class CityAdmin(admin.ModelAdmin):
         return False
 
 
+class EstablishmentPhotoInline(admin.TabularInline):
+    model = EstablishmentPhoto
+    extra = 0
+    max_num = 3
+
+
 @admin.register(Establishment)
 class EstablishmentAdmin(admin.ModelAdmin):
     list_display = (
@@ -36,3 +42,4 @@ class EstablishmentAdmin(admin.ModelAdmin):
         "name",
         "address",
     )
+    inlines = (EstablishmentPhotoInline,)

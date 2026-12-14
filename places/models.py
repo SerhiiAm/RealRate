@@ -1,3 +1,5 @@
+import uuid
+
 from django.core.exceptions import ValidationError
 from django.db import models
 from django.utils.translation import gettext_lazy as _
@@ -10,6 +12,15 @@ class EstablishmentType(models.TextChoices):
     AUTO_SERVICE = "auto_service", _("Auto Services")
     BEAUTY_SALON = "beauty_salon", _("Beauty Salons")
     HOTEL = "hotel", _("Hotels")
+
+
+def establishment_photo_path(instance, filename):
+    """Random name: can't be guessed from the establishment id, and a new photo gets a
+    new URL, so browsers don't show the old one from their cache.
+
+    Always .jpg: every uploaded photo is saved as JPEG.
+    """
+    return f"establishments/photos/{uuid.uuid4().hex}.jpg"
 
 
 class City(models.Model):
@@ -75,3 +86,23 @@ class Establishment(models.Model):
                 )
             }
         )
+
+
+class EstablishmentPhoto(models.Model):
+    establishment = models.ForeignKey(
+        Establishment,
+        related_name="photos",
+        on_delete=models.CASCADE,
+        verbose_name=_("establishment"),
+    )
+    image = models.ImageField(
+        upload_to=establishment_photo_path, verbose_name=_("photo")
+    )
+
+    class Meta:
+        ordering = ["id"]
+        verbose_name = _("photo")
+        verbose_name_plural = _("photos")
+
+    def __str__(self):
+        return self.image.name
