@@ -1,7 +1,7 @@
 from django.db.models.signals import post_delete
 from django.dispatch import receiver
 
-from users.photos import delete_photo_file_on_commit
+from config.photos import delete_photo_file_on_commit
 
 from .models import EstablishmentPhoto
 

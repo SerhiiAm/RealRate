@@ -7,8 +7,9 @@ from rest_framework import exceptions, serializers
 from rest_framework.exceptions import ErrorDetail
 from rest_framework.fields import get_error_detail
 
+from config.photos import INVALID_IMAGE_CODE, INVALID_IMAGE_MESSAGE, prepare_photo
+
 from .models import User
-from .photos import INVALID_IMAGE_CODE, INVALID_IMAGE_MESSAGE, prepare_photo
 from .validators import (
     EMAIL_INVALID_MESSAGE,
     normalize_and_validate_name,
