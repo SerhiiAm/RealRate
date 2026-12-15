@@ -1,8 +1,26 @@
 from django.contrib import admin
-from django.forms import BaseInlineFormSet
+from django.forms import BaseInlineFormSet, ModelForm, ValidationError
 from django.utils.translation import gettext_lazy as _
+from rest_framework import serializers
+
+from config.photos import prepare_photo
 
 from .models import City, Establishment, EstablishmentPhoto
+
+ESTABLISHMENT_PHOTO_MAX_SIDE = 1280
+
+
+class EstablishmentPhotoForm(ModelForm):
+    def clean_image(self):
+        image = self.cleaned_data["image"]
+        if self.instance.pk:
+            return image
+        try:
+            photo = prepare_photo(image, ESTABLISHMENT_PHOTO_MAX_SIDE)
+        except serializers.ValidationError as error:
+            raise ValidationError(error.detail[0]) from None
+        photo.name = "photo.jpg"
+        return photo
 
 
 class EstablishmentPhotoInlineFormSet(BaseInlineFormSet):
@@ -31,6 +49,7 @@ class CityAdmin(admin.ModelAdmin):
 class EstablishmentPhotoInline(admin.TabularInline):
     model = EstablishmentPhoto
     formset = EstablishmentPhotoInlineFormSet
+    form = EstablishmentPhotoForm
     extra = 0
     max_num = 3
 
