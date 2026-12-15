@@ -37,6 +37,9 @@ class EstablishmentPhotoInline(admin.TabularInline):
     def get_formset(self, request, obj=None, **kwargs):
         return super().get_formset(request, obj, validate_max=True, **kwargs)
 
+    def has_change_permission(self, request, obj=None):
+        return False
+
 
 @admin.register(Establishment)
 class EstablishmentAdmin(admin.ModelAdmin):
