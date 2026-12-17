@@ -109,8 +109,10 @@ jobs:
         env:
           GH_TOKEN: ${{ steps.app_token.outputs.token }}
         run: |
+          SHORT_SHA=$(git rev-parse --short "$GITHUB_SHA")
           gh api \
             --method POST \
             -H "Accept: application/vnd.github+json" \
             /repos/nikol-reukr/realrate-infrastructure/actions/workflows/deploy-develop.yml/dispatches \
-            -f ref=main
+            -f ref=main \
+            -F "inputs[image_tag]=${SHORT_SHA}"
