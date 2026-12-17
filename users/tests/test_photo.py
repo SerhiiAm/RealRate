@@ -16,7 +16,7 @@ from PIL import Image
 from rest_framework.test import APIClient
 from rest_framework_simplejwt.tokens import AccessToken
 
-from users import photos
+from config import photos
 from users.models import User
 from users.tests.errors import error, invalid_input
 

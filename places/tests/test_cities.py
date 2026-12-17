@@ -18,6 +18,15 @@ def test_cities_are_public():
     assert set(response.data[0]) == {"id", "name", "is_active"}
 
 
+def test_cities_are_sorted_by_name():
+    # Added last, but must come first: the migration cities are already sorted
+    City.objects.create(name="Біла Церква")
+
+    response = APIClient().get(URL)
+
+    assert response.data[0]["name"] == "Біла Церква"
+
+
 def test_broken_token_does_not_block_cities():
     client = APIClient()
     client.credentials(HTTP_AUTHORIZATION="Bearer broken")

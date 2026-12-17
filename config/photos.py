@@ -1,8 +1,8 @@
-"""Profile photo: check the uploaded file and turn it into a small JPEG.
+"""Uploaded photos: check the file and turn it into a small JPEG.
 
 Every photo is saved the same way, whatever was uploaded:
 - turned the right way up (phones store the rotation in EXIF),
-- shrunk to fit 512x512 (proportions kept; the frontend crops it),
+- shrunk to fit a square, 512x512 by default (proportions kept),
 - saved as JPEG; EXIF is not copied, so the GPS location of the photo
   doesn't leak to other users.
 """
@@ -46,7 +46,7 @@ def _on_white(image):
     return image.convert("RGB")
 
 
-def prepare_photo(file):
+def prepare_photo(file, max_side=PHOTO_MAX_SIDE):
     """Check the uploaded file and return the photo to save (JPEG bytes).
 
     The size is checked first: it is free, opening the image is not.
@@ -68,7 +68,7 @@ def prepare_photo(file):
 
             image.load()  # unpacks the pixels: a broken file fails here
             image = ImageOps.exif_transpose(image)
-            image.thumbnail((PHOTO_MAX_SIDE, PHOTO_MAX_SIDE))  # only shrinks
+            image.thumbnail((max_side, max_side))  # only shrinks
             image = _on_white(image)
 
             output = BytesIO()

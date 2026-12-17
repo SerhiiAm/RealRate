@@ -13,13 +13,14 @@ from rest_framework import serializers
 from rest_framework.exceptions import APIException
 from rest_framework_simplejwt.tokens import RefreshToken
 
+from config.photos import delete_photo_file_on_commit
+
 from .models import RefreshTokenRevocation, User
 from .password_reset import (
     password_reset_token,
     send_password_changed_email,
     send_password_reset_email,
 )
-from .photos import delete_photo_file_on_commit
 from .serializers import (
     EMAIL_TAKEN_CODE,
     EMAIL_TAKEN_MESSAGE,

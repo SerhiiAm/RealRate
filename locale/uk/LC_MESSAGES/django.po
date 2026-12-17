@@ -7,7 +7,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: PACKAGE VERSION\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-11 21:32+0100\n"
+"POT-Creation-Date: 2026-12-17 14:05+0100\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -48,21 +48,107 @@ msgstr "Потрібно увійти в акаунт"
 msgid "Too many requests, try again later"
 msgstr "Забагато запитів, спробуйте пізніше"
 
-#: places/models.py:6
+#: config/photos.py:27
+msgid "Upload a JPEG, PNG or WebP image"
+msgstr "Завантажте зображення у форматі JPEG, PNG або WebP"
+
+#: config/photos.py:29
+msgid "The photo must be at most 5 MB"
+msgstr "Розмір фото — не більше 5 МБ"
+
+#: places/admin.py:28
+#, python-format
+msgid "You can add at most %(num)d photos."
+msgstr "Можна додати не більше %(num)d фото."
+
+#: places/apps.py:7
+msgid "Cities and establishments"
+msgstr "Міста та заклади"
+
+#: places/models.py:9
+msgid "Restaurants and Cafes"
+msgstr "Ресторани та кафе"
+
+#: places/models.py:10
+msgid "Medical Facilities"
+msgstr "Медичні заклади"
+
+#: places/models.py:11
+msgid "Veterinary Clinics"
+msgstr "Ветеринарні клініки"
+
+#: places/models.py:12
+msgid "Auto Services"
+msgstr "Автосервіси"
+
+#: places/models.py:13
+msgid "Beauty Salons"
+msgstr "Салони краси"
+
+#: places/models.py:14
+msgid "Hotels"
+msgstr "Готелі"
+
+#: places/models.py:27 places/models.py:42
 msgid "name"
 msgstr "назва"
 
-#: places/models.py:7
+#: places/models.py:28
 msgid "active"
 msgstr "активно"
 
-#: places/models.py:13
+#: places/models.py:34 places/models.py:50
 msgid "city"
 msgstr "місто"
 
-#: places/models.py:14
+#: places/models.py:35
 msgid "cities"
 msgstr "міста"
+
+#: places/models.py:44
+msgid "type"
+msgstr "тип"
+
+#: places/models.py:52
+msgid "address"
+msgstr "адреса"
+
+#: places/models.py:53
+msgid "description"
+msgstr "опис"
+
+#: places/models.py:54
+msgid "phone number"
+msgstr "номер телефону"
+
+#: places/models.py:55
+msgid "website"
+msgstr "вебсайт"
+
+#: places/models.py:59 places/models.py:96
+msgid "establishment"
+msgstr "заклад"
+
+#: places/models.py:60
+msgid "establishments"
+msgstr "заклади"
+
+#: places/models.py:66
+msgid "This establishment already exists at this address."
+msgstr "Такий заклад за цією адресою вже існує."
+
+#: places/models.py:85
+msgid "The city selected is not active. Please select a different city."
+msgstr "Обране місто неактивне. Оберіть інше місто."
+
+#: places/models.py:99 places/models.py:104 users/admin.py:58
+#: users/models.py:82
+msgid "photo"
+msgstr "фото"
+
+#: places/models.py:105
+msgid "photos"
+msgstr "фото"
 
 #: users/admin.py:15
 msgid "Remove photo"
@@ -79,10 +165,6 @@ msgstr "Права доступу"
 #: users/admin.py:34
 msgid "Important dates"
 msgstr "Важливі дати"
-
-#: users/admin.py:58 users/models.py:82
-msgid "photo"
-msgstr "фото"
 
 #: users/models.py:14
 msgid "User"
@@ -191,15 +273,7 @@ msgstr ""
 "Відновіть пароль за посиланням — після цього всі пристрої буде розлогінено:\n"
 "{link}"
 
-#: users/photos.py:27
-msgid "Upload a JPEG, PNG or WebP image"
-msgstr "Завантажте зображення у форматі JPEG, PNG або WebP"
-
-#: users/photos.py:29
-msgid "The photo must be at most 5 MB"
-msgstr "Розмір фото — не більше 5 МБ"
-
-#: users/serializers.py:20
+#: users/serializers.py:21
 msgid ""
 "Name must be 2–20 characters, start and end with a letter and contain only "
 "letters, hyphens, or apostrophes"
@@ -207,7 +281,7 @@ msgstr ""
 "Ім’я має містити 2–20 символів, починатися й закінчуватися літерою та "
 "містити лише літери, дефіс або апостроф"
 
-#: users/serializers.py:24
+#: users/serializers.py:25
 msgid ""
 "Last name must be 2–20 characters, start and end with a letter and contain "
 "only letters, hyphens, or apostrophes"
@@ -215,69 +289,69 @@ msgstr ""
 "Прізвище має містити 2–20 символів, починатися й закінчуватися літерою та "
 "містити лише літери, дефіс або апостроф"
 
-#: users/serializers.py:27
+#: users/serializers.py:28
 msgid "This email is already registered"
 msgstr "Цей email уже зареєстровано"
 
-#: users/serializers.py:31
+#: users/serializers.py:32
 msgid "Invalid email or password"
 msgstr "Неправильний email або пароль"
 
-#: users/serializers.py:32
+#: users/serializers.py:33
 msgid "Please confirm your email"
 msgstr "Підтвердіть email"
 
-#: users/serializers.py:33
+#: users/serializers.py:34
 msgid "Current password is incorrect"
 msgstr "Поточний пароль неправильний"
 
-#: users/serializers.py:53
+#: users/serializers.py:54
 msgid "Name is required"
 msgstr "Вкажіть ім’я"
 
-#: users/serializers.py:94
+#: users/serializers.py:95
 msgid "Passwords do not match"
 msgstr "Паролі не збігаються"
 
-#: users/serializers.py:158
+#: users/serializers.py:159
 msgid "Choose a photo"
 msgstr "Оберіть фото"
 
-#: users/serializers.py:187
+#: users/serializers.py:188
 msgid "Refresh token is required"
 msgstr "Потрібен refresh-токен"
 
-#: users/serializers.py:195 users/serializers.py:247 users/serializers.py:265
-#: users/serializers.py:321
+#: users/serializers.py:196 users/serializers.py:248 users/serializers.py:266
+#: users/serializers.py:322
 msgid "Email is required"
 msgstr "Вкажіть email"
 
-#: users/serializers.py:202 users/serializers.py:272 users/serializers.py:340
-#: users/serializers.py:364
+#: users/serializers.py:203 users/serializers.py:273 users/serializers.py:341
+#: users/serializers.py:365
 msgid "Password is required"
 msgstr "Вкажіть пароль"
 
-#: users/serializers.py:237 users/serializers.py:336
+#: users/serializers.py:238 users/serializers.py:337
 msgid "uid is required"
 msgstr "Відсутній uid"
 
-#: users/serializers.py:239 users/serializers.py:338
+#: users/serializers.py:240 users/serializers.py:339
 msgid "token is required"
 msgstr "Відсутній token"
 
-#: users/serializers.py:273 users/serializers.py:341 users/serializers.py:365
+#: users/serializers.py:274 users/serializers.py:342 users/serializers.py:366
 msgid "Please confirm your password"
 msgstr "Підтвердьте пароль"
 
-#: users/serializers.py:363
+#: users/serializers.py:364
 msgid "Enter your current password"
 msgstr "Вкажіть поточний пароль"
 
-#: users/serializers.py:384
+#: users/serializers.py:385
 msgid "New password must differ from the current one"
 msgstr "Новий пароль має відрізнятися від поточного"
 
-#: users/services.py:46
+#: users/services.py:47
 msgid "The link is invalid or expired"
 msgstr "Посилання недійсне або застаріле"
 
