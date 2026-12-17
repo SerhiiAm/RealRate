@@ -8,8 +8,9 @@ In development. Ready: Django + DRF skeleton, PostgreSQL, Docker for local devel
 custom User model (login by email, case-insensitive), user roles (user / admin),
 auth API: registration with email verification, login, refresh, logout,
 password reset ("forgot password"); profile with photo and password change;
-list of cities.
-Not yet: establishments and reviews.
+list of cities; establishments with photos (added in the admin panel, public
+list with filters and pages, details).
+Not yet: reviews and ratings.
 
 ## Tech stack
 
@@ -81,8 +82,9 @@ Migrations are not applied automatically here. After pulling new code, run
 - Every endpoint requires a logged-in user (`Authorization: Bearer <access>`),
   otherwise `401`.
 - Open to everyone: registration, email verification (and sending the email
-  again), login, refresh, logout, password reset, the list of cities and
-  API docs (`/api/docs/`, `/api/schema/`).
+  again), login, refresh, logout, password reset, the list of cities,
+  establishments (list and details) and API docs (`/api/docs/`,
+  `/api/schema/`).
 - Browser pages may call the API only from allowed frontend addresses (CORS):
   by default the local frontend dev server `http://localhost:5173` and
   `http://127.0.0.1:5173`; others are set in `DJANGO_CORS_ALLOWED_ORIGINS`.
@@ -114,7 +116,8 @@ Field codes:
 | Code | When |
 |---|---|
 | `required` | field is missing, empty or `null` |
-| `invalid` | wrong format (email, first or last name) |
+| `invalid` | wrong format (email, first or last name; `city` filter is not a whole number) |
+| `invalid_choice` | unknown establishment type in the `type` filter |
 | `max_length` | email longer than 254 characters |
 | `email_taken` | email is already registered |
 | `password_invalid` | password breaks the rules (length, letters, digits, special characters, spaces) |
@@ -140,8 +143,8 @@ Other codes:
 | `not_authenticated` | 401 | no access token (with `/me` and other protected endpoints) |
 | `token_not_valid` | 401 | access token broken or expired (with `/me` and other protected endpoints) |
 | `user_inactive` / `user_not_found` | 401 | access token of a deactivated / deleted user (with `/me` and other protected endpoints) |
-| `permission_denied` | 403 | not allowed for this user (with upcoming endpoints: places, reviews) |
-| `not_found` | 404 | object does not exist (with upcoming endpoints: places, reviews) |
+| `permission_denied` | 403 | not allowed for this user (with upcoming endpoints: reviews) |
+| `not_found` | 404 | establishment does not exist or its city is switched off; page number out of range (establishments list) |
 
 Server errors (`500`) and unknown URLs (`404`) are not in this format.
 
@@ -329,6 +332,49 @@ API endpoints are documented in Swagger: http://localhost:8000/api/docs/
 - An admin can only switch a city on or off in the admin panel: not add,
   rename or delete it. The API can't change cities at all.
 
+### Establishments
+
+- Establishments are added, changed and deleted only in the admin panel; the
+  API only reads them.
+- Required: name, type, city, address. Optional: description, phone, website.
+- Types: `restaurant_cafe`, `medical_facility`, `veterinary_clinic`,
+  `auto_service`, `beauty_salon`, `hotel`. The API gives only the code; the
+  admin panel shows the Ukrainian name.
+- Only an active city can be chosen for a new establishment or when its city
+  is changed. An establishment of a city switched off later stays editable.
+- The same name, city and address together can't be used twice.
+- A city that has establishments can't be deleted.
+- The list and the details are public. An expired or broken token sent with
+  the request is ignored, not answered with `401`.
+- Establishments of a switched-off city are hidden: not in the list, details
+  answer `404`. When the city is switched on again, they are back.
+- The list is sorted by name and comes in pages of 20:
+  `{"count", "next", "previous", "results"}`, page number in `?page=`.
+  A page that doesn't exist: `404`, code `not_found`.
+- Filters: `?city=<city id>` and `?type=<type code>`, together they mean
+  both. An empty value means no filter. An unknown or switched-off city
+  gives an empty list. A `city` that is not a whole number or an unknown
+  `type`: `400` on that field. `next` and `previous` keep the filters.
+- Details by establishment id; an unknown id: `404`, code `not_found`.
+- Each establishment has its city (`id`, `name`, `is_active`) and `photos`:
+  a list of `{"id", "image"}`, where `image` is a full URL, in the order
+  they were added; an empty list when there are none.
+
+### Establishment photos
+
+- Added and deleted only in the admin panel, on the establishment page.
+  Optional, at most 3 per establishment: a 4th is an error in the form, also
+  when the request is sent without the page.
+- Only JPEG, PNG or WebP, at most 5 MB, otherwise an error in the form and
+  nothing is saved.
+- Saved like profile photos, but shrunk to fit 1280×1280: proportions kept,
+  a smaller one is not enlarged, JPEG, EXIF (camera data, GPS location) is
+  not kept. Kept in the same place as profile photos (S3 or `media/`).
+- A saved photo can't be replaced: to change it, delete it and add a new one.
+- Deleting a photo or the whole establishment deletes the files too.
+- One admin form with 3 photos can be up to 15 MB: the web server in front
+  of Django must accept requests that big.
+
 ## Emails
 
 - Emails are sent in the background by the `worker`, the API answer doesn't
@@ -375,3 +421,7 @@ docker compose exec web python manage.py compilemessages --ignore=.venv
 
 Commit both `django.po` and `django.mo`. Without `--ignore=.venv` the
 commands also go through the installed packages.
+
+`makemessages` may fill a new text with the translation of a similar old one
+and mark it `#, fuzzy`. Such translations are not used: write the right one
+and delete the `#, fuzzy` line (and the `#|` line under it).
