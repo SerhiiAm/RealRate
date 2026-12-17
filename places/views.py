@@ -10,6 +10,13 @@ from .serializers import (
     EstablishmentSerializer,
 )
 
+# Establishments of inactive cities are hidden from the public API
+PUBLIC_ESTABLISHMENTS = (
+    Establishment.objects.filter(city__is_active=True)
+    .select_related("city")
+    .prefetch_related("photos")
+)
+
 
 class CityListView(generics.ListAPIView):
     """Public list of all cities, including the inactive ones"""
@@ -24,11 +31,7 @@ class CityListView(generics.ListAPIView):
 class EstablishmentListView(generics.ListAPIView):
     """Public list of establishments in active cities"""
 
-    queryset = (
-        Establishment.objects.filter(city__is_active=True)
-        .select_related("city")
-        .prefetch_related("photos")
-    )
+    queryset = PUBLIC_ESTABLISHMENTS
     serializer_class = EstablishmentSerializer
     pagination_class = EstablishmentPagination
     permission_classes = (AllowAny,)
@@ -45,3 +48,12 @@ class EstablishmentListView(generics.ListAPIView):
         if establishment_type is not None:
             queryset = queryset.filter(type=establishment_type)
         return queryset
+
+
+class EstablishmentDetailView(generics.RetrieveAPIView):
+    """Public details of an establishment"""
+
+    queryset = PUBLIC_ESTABLISHMENTS
+    serializer_class = EstablishmentSerializer
+    permission_classes = (AllowAny,)
+    authentication_classes = ()
