@@ -7,7 +7,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: PACKAGE VERSION\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-17 13:53+0100\n"
+"POT-Creation-Date: 2026-12-17 14:05+0100\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -60,6 +60,10 @@ msgstr "Розмір фото — не більше 5 МБ"
 #, python-format
 msgid "You can add at most %(num)d photos."
 msgstr "Можна додати не більше %(num)d фото."
+
+#: places/apps.py:7
+msgid "Cities and establishments"
+msgstr "Міста та заклади"
 
 #: places/models.py:9
 msgid "Restaurants and Cafes"
