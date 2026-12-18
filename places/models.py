@@ -1,6 +1,8 @@
 import uuid
 
+from django.conf import settings
 from django.core.exceptions import ValidationError
+from django.core.validators import MaxValueValidator, MinValueValidator
 from django.db import models
 from django.utils.translation import gettext_lazy as _
 
@@ -106,3 +108,73 @@ class EstablishmentPhoto(models.Model):
 
     def __str__(self):
         return self.image.name
+
+
+class Review(models.Model):
+    establishment = models.ForeignKey(
+        Establishment,
+        related_name="reviews",
+        on_delete=models.CASCADE,
+        verbose_name=_("establishment"),
+    )
+    author = models.ForeignKey(
+        settings.AUTH_USER_MODEL,
+        related_name="reviews",
+        on_delete=models.CASCADE,
+        verbose_name=_("author"),
+    )
+    service_quality = models.PositiveSmallIntegerField(
+        validators=[MinValueValidator(1), MaxValueValidator(5)],
+        verbose_name=_("service quality"),
+    )
+    customer_service = models.PositiveSmallIntegerField(
+        validators=[MinValueValidator(1), MaxValueValidator(5)],
+        verbose_name=_("customer service"),
+    )
+    value_for_money = models.PositiveSmallIntegerField(
+        validators=[MinValueValidator(1), MaxValueValidator(5)],
+        verbose_name=_("value for money"),
+    )
+    comfort = models.PositiveSmallIntegerField(
+        validators=[MinValueValidator(1), MaxValueValidator(5)],
+        verbose_name=_("comfort"),
+    )
+    overall_rating = models.PositiveSmallIntegerField(
+        validators=[MinValueValidator(1), MaxValueValidator(5)],
+        verbose_name=_("overall rating"),
+    )
+    description = models.TextField(
+        max_length=2000, verbose_name=_("description"), blank=True
+    )
+    created_at = models.DateTimeField(auto_now_add=True, verbose_name=_("created at"))
+    updated_at = models.DateTimeField(auto_now=True, verbose_name=_("updated at"))
+
+    class Meta:
+        ordering = ["-created_at", "-id"]
+        verbose_name = _("review")
+        verbose_name_plural = _("reviews")
+        constraints = [
+            models.CheckConstraint(
+                condition=models.Q(service_quality__gte=1, service_quality__lte=5),
+                name="review_service_quality_1_to_5",
+            ),
+            models.CheckConstraint(
+                condition=models.Q(customer_service__gte=1, customer_service__lte=5),
+                name="review_customer_service_1_to_5",
+            ),
+            models.CheckConstraint(
+                condition=models.Q(value_for_money__gte=1, value_for_money__lte=5),
+                name="review_value_for_money_1_to_5",
+            ),
+            models.CheckConstraint(
+                condition=models.Q(overall_rating__gte=1, overall_rating__lte=5),
+                name="review_overall_rating_1_to_5",
+            ),
+            models.CheckConstraint(
+                condition=models.Q(comfort__gte=1, comfort__lte=5),
+                name="review_comfort_1_to_5",
+            ),
+        ]
+
+    def __str__(self):
+        return f"{self.author} - {self.establishment}"
