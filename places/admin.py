@@ -5,7 +5,7 @@ from rest_framework import serializers
 
 from config.photos import prepare_photo
 
-from .models import City, Establishment, EstablishmentPhoto
+from .models import City, Establishment, EstablishmentPhoto, Review
 
 ESTABLISHMENT_PHOTO_MAX_SIDE = 1280
 
@@ -77,3 +77,20 @@ class EstablishmentAdmin(admin.ModelAdmin):
         "address",
     )
     inlines = (EstablishmentPhotoInline,)
+
+
+@admin.register(Review)
+class ReviewAdmin(admin.ModelAdmin):
+    list_display = (
+        "author",
+        "establishment",
+        "overall_rating",
+        "created_at",
+    )
+    list_filter = ("establishment",)
+
+    def has_add_permission(self, request):
+        return False
+
+    def has_change_permission(self, request, obj=None):
+        return False
