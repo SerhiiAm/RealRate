@@ -1,11 +1,12 @@
 import re
 
 import pytest
+from django.contrib.auth import get_user_model
 from django.core.files.base import ContentFile
 from rest_framework.test import APIClient
 
 from places.models import EstablishmentPhoto
-from places.tests.factories import image_bytes, make_establishment
+from places.tests.factories import image_bytes, make_establishment, make_review
 from users.tests.errors import error, invalid_input
 
 pytestmark = pytest.mark.django_db
@@ -63,6 +64,8 @@ def test_detail_shows_all_fields_city_and_photo_links(kyiv):
         "description": "Біля метро",
         "phone": "+380441234567",
         "website": "https://dnipro.example.com",
+        "rating": None,
+        "reviews_count": 0,
         "photos": body["photos"],
     }
     assert [photo["id"] for photo in body["photos"]] == [first.pk, second.pk]
@@ -223,6 +226,56 @@ def test_page_that_does_not_exist_is_not_found(kyiv, page):
 
     assert response.status_code == 404
     assert response.json() == error("not_found", "Недійсна сторінка.")
+
+
+# --- rating ---
+
+
+@pytest.fixture
+def author():
+    return get_user_model().objects.create_user(
+        email="author@example.com", password="Str0ng-pass-123"
+    )
+
+
+@pytest.mark.parametrize(
+    ("scores", "rating"),
+    [
+        ([5, 4, 4], 4.3),
+        ([5, 4, 4, 4], 4.3),
+        ([5] * 11 + [4], 4.9),
+    ],
+    ids=["rounded_down", "half_goes_up", "more_than_9_reviews"],
+)
+def test_rating_is_the_average_overall_rating(kyiv, author, scores, rating):
+    establishment = make_establishment(kyiv)
+    for score in scores:
+        make_review(establishment, author, score)
+
+    body = APIClient().get(detail_url(establishment)).json()
+
+    assert body["rating"] == rating
+    assert body["reviews_count"] == len(scores)
+    assert isinstance(body["reviews_count"], int)
+
+
+def test_list_shows_each_establishment_its_own_rating(kyiv, author):
+    good = make_establishment(kyiv, name="А")
+    bad = make_establishment(kyiv, name="Б")
+    make_establishment(kyiv, name="В")
+    add_photo(good)
+    add_photo(good)
+    make_review(good, author, 5)
+    make_review(good, author, 4)
+    make_review(bad, author, 1)
+
+    results = APIClient().get(LIST_URL).json()["results"]
+
+    assert [(item["rating"], item["reviews_count"]) for item in results] == [
+        (4.5, 2),
+        (1.0, 1),
+        (None, 0),
+    ]
 
 
 # --- database queries ---
