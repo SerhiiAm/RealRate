@@ -1,20 +1,28 @@
 from decimal import ROUND_HALF_UP
 
+from django.contrib.auth import get_user_model
 from rest_framework import serializers
 
-from .models import City, Establishment, EstablishmentPhoto, EstablishmentType
+from .models import City, Establishment, EstablishmentPhoto, EstablishmentType, Review
 
 
 class CitySerializer(serializers.ModelSerializer):
     class Meta:
         model = City
-        fields = ("id", "name", "is_active")
+        fields = (
+            "id",
+            "name",
+            "is_active",
+        )
 
 
 class EstablishmentPhotoSerializer(serializers.ModelSerializer):
     class Meta:
         model = EstablishmentPhoto
-        fields = ("id", "image")
+        fields = (
+            "id",
+            "image",
+        )
 
 
 class EstablishmentSerializer(serializers.ModelSerializer):
@@ -43,6 +51,38 @@ class EstablishmentSerializer(serializers.ModelSerializer):
             "rating",
             "reviews_count",
             "photos",
+        )
+
+
+class ReviewAuthorSerializer(serializers.ModelSerializer):
+    """Author of a review: the email is never shown"""
+
+    class Meta:
+        model = get_user_model()
+        fields = (
+            "id",
+            "first_name",
+            "last_name",
+            "photo",
+        )
+
+
+class ReviewSerializer(serializers.ModelSerializer):
+    author = ReviewAuthorSerializer(read_only=True)
+
+    class Meta:
+        model = Review
+        fields = (
+            "id",
+            "author",
+            "service_quality",
+            "customer_service",
+            "value_for_money",
+            "comfort",
+            "overall_rating",
+            "description",
+            "created_at",
+            "updated_at",
         )
 
 

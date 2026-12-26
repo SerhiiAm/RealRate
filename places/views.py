@@ -3,12 +3,13 @@ from rest_framework import generics
 from rest_framework.permissions import AllowAny
 
 from .models import City
-from .pagination import EstablishmentPagination
-from .selectors import public_establishments
+from .pagination import EstablishmentPagination, ReviewPagination
+from .selectors import establishment_reviews, public_establishments
 from .serializers import (
     CitySerializer,
     EstablishmentFilterSerializer,
     EstablishmentSerializer,
+    ReviewSerializer,
 )
 
 
@@ -48,3 +49,15 @@ class EstablishmentDetailView(generics.RetrieveAPIView):
 
     def get_queryset(self):
         return public_establishments()
+
+
+class EstablishmentReviewListView(generics.ListAPIView):
+    """Public list of reviews of an establishment"""
+
+    serializer_class = ReviewSerializer
+    pagination_class = ReviewPagination
+    permission_classes = (AllowAny,)
+    authentication_classes = ()
+
+    def get_queryset(self):
+        return establishment_reviews(self.kwargs["pk"])

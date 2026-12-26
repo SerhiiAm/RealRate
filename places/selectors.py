@@ -1,6 +1,7 @@
 from django.db.models import Avg, Count
+from django.shortcuts import get_object_or_404
 
-from .models import Establishment
+from .models import Establishment, Review
 
 
 def public_establishments(city=None, establishment_type=None):
@@ -20,3 +21,11 @@ def public_establishments(city=None, establishment_type=None):
     if establishment_type is not None:
         queryset = queryset.filter(type=establishment_type)
     return queryset
+
+
+def establishment_reviews(establishment_id):
+    """Reviews of one establishment, newest first"""
+    get_object_or_404(public_establishments(), pk=establishment_id)
+    return Review.objects.filter(establishment_id=establishment_id).select_related(
+        "author"
+    )
