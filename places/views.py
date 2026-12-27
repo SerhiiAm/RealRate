@@ -1,6 +1,7 @@
 from drf_spectacular.utils import extend_schema
 from rest_framework import generics
-from rest_framework.permissions import AllowAny
+from rest_framework.permissions import AllowAny, IsAuthenticatedOrReadOnly
+from rest_framework.throttling import ScopedRateThrottle
 
 from .models import City
 from .pagination import EstablishmentPagination, ReviewPagination
@@ -11,6 +12,7 @@ from .serializers import (
     EstablishmentSerializer,
     ReviewSerializer,
 )
+from .services import create_review
 
 
 class CityListView(generics.ListAPIView):
@@ -51,13 +53,29 @@ class EstablishmentDetailView(generics.RetrieveAPIView):
         return public_establishments()
 
 
-class EstablishmentReviewListView(generics.ListAPIView):
-    """Public list of reviews of an establishment"""
+class EstablishmentReviewListView(generics.ListCreateAPIView):
+    """Reviews of an establishment: anyone can read, logged-in users can add"""
 
     serializer_class = ReviewSerializer
     pagination_class = ReviewPagination
-    permission_classes = (AllowAny,)
-    authentication_classes = ()
+    permission_classes = (IsAuthenticatedOrReadOnly,)
+    throttle_classes = (ScopedRateThrottle,)
+    throttle_scope = "reviews"
+
+    def get_authenticators(self):
+        if self.request is not None and self.request.method == "GET":
+            return ()
+        return super().get_authenticators()
+
+    def get_throttles(self):
+        if self.request is not None and self.request.method == "GET":
+            return ()
+        return super().get_throttles()
 
     def get_queryset(self):
         return establishment_reviews(self.kwargs["pk"])
+
+    def perform_create(self, serializer):
+        serializer.instance = create_review(
+            self.request.user, self.kwargs["pk"], **serializer.validated_data
+        )

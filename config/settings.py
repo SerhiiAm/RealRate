@@ -289,13 +289,15 @@ REST_FRAMEWORK = {
     # protection; verification_email / password_reset: someone flooding a
     # mailbox with our emails; change_password: someone with a stolen
     # session guessing the current password; profile_photo: every upload
-    # unpacks and resizes an image (CPU and memory)
+    # unpacks and resizes an image (CPU and memory); reviews: someone
+    # flooding an establishment with reviews (only adding is counted)
     "DEFAULT_THROTTLE_RATES": {
         "login": "10/min",
         "verification_email": "5/hour",
         "password_reset": "5/hour",
         "change_password": "10/hour",
         "profile_photo": "20/hour",
+        "reviews": "5/hour",
     },
     # How many proxies (Nginx) stand in front of Django. 0 = trust only the
     # connection address; DRF's default (None) trusts any X-Forwarded-For
