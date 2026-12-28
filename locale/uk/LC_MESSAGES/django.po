@@ -7,7 +7,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: PACKAGE VERSION\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-17 14:05+0100\n"
+"POT-Creation-Date: 2026-12-28 21:11+0100\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -65,90 +65,130 @@ msgstr "Можна додати не більше %(num)d фото."
 msgid "Cities and establishments"
 msgstr "Міста та заклади"
 
-#: places/models.py:9
+#: places/models.py:11
 msgid "Restaurants and Cafes"
 msgstr "Ресторани та кафе"
 
-#: places/models.py:10
+#: places/models.py:12
 msgid "Medical Facilities"
 msgstr "Медичні заклади"
 
-#: places/models.py:11
+#: places/models.py:13
 msgid "Veterinary Clinics"
 msgstr "Ветеринарні клініки"
 
-#: places/models.py:12
+#: places/models.py:14
 msgid "Auto Services"
 msgstr "Автосервіси"
 
-#: places/models.py:13
+#: places/models.py:15
 msgid "Beauty Salons"
 msgstr "Салони краси"
 
-#: places/models.py:14
+#: places/models.py:16
 msgid "Hotels"
 msgstr "Готелі"
 
-#: places/models.py:27 places/models.py:42
+#: places/models.py:29 places/models.py:44
 msgid "name"
 msgstr "назва"
 
-#: places/models.py:28
+#: places/models.py:30
 msgid "active"
 msgstr "активно"
 
-#: places/models.py:34 places/models.py:50
+#: places/models.py:36 places/models.py:52
 msgid "city"
 msgstr "місто"
 
-#: places/models.py:35
+#: places/models.py:37
 msgid "cities"
 msgstr "міста"
 
-#: places/models.py:44
+#: places/models.py:46
 msgid "type"
 msgstr "тип"
 
-#: places/models.py:52
+#: places/models.py:54
 msgid "address"
 msgstr "адреса"
 
-#: places/models.py:53
+#: places/models.py:55 places/models.py:147
 msgid "description"
 msgstr "опис"
 
-#: places/models.py:54
+#: places/models.py:56
 msgid "phone number"
 msgstr "номер телефону"
 
-#: places/models.py:55
+#: places/models.py:57
 msgid "website"
 msgstr "вебсайт"
 
-#: places/models.py:59 places/models.py:96
+#: places/models.py:61 places/models.py:98 places/models.py:118
 msgid "establishment"
 msgstr "заклад"
 
-#: places/models.py:60
+#: places/models.py:62
 msgid "establishments"
 msgstr "заклади"
 
-#: places/models.py:66
+#: places/models.py:68
 msgid "This establishment already exists at this address."
 msgstr "Такий заклад за цією адресою вже існує."
 
-#: places/models.py:85
+#: places/models.py:87
 msgid "The city selected is not active. Please select a different city."
 msgstr "Обране місто неактивне. Оберіть інше місто."
 
-#: places/models.py:99 places/models.py:104 users/admin.py:58
+#: places/models.py:101 places/models.py:106 users/admin.py:58
 #: users/models.py:82
 msgid "photo"
 msgstr "фото"
 
-#: places/models.py:105
+#: places/models.py:107
 msgid "photos"
 msgstr "фото"
+
+#: places/models.py:124
+msgid "author"
+msgstr "автор"
+
+#: places/models.py:128
+msgid "service quality"
+msgstr "якість послуг"
+
+#: places/models.py:132
+msgid "customer service"
+msgstr "обслуговування"
+
+#: places/models.py:136
+msgid "value for money"
+msgstr "співвідношення ціни та якості"
+
+#: places/models.py:140
+msgid "comfort"
+msgstr "комфорт"
+
+#: places/models.py:144
+msgid "overall rating"
+msgstr "загальна оцінка"
+
+#: places/models.py:149
+msgid "created at"
+msgstr "створено"
+
+#: places/models.py:150
+msgid "updated at"
+msgstr "оновлено"
+
+#: places/models.py:154
+msgid "review"
+msgstr "відгук"
+
+#: places/models.py:155
+msgid "reviews"
+msgstr "відгуки"
 
 #: users/admin.py:15
 msgid "Remove photo"
