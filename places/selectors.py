@@ -29,3 +29,10 @@ def establishment_reviews(establishment_id):
     return Review.objects.filter(establishment_id=establishment_id).select_related(
         "author"
     )
+
+
+def public_reviews():
+    """Reviews for the public API: those of inactive cities are hidden"""
+    return Review.objects.filter(establishment__city__is_active=True).select_related(
+        "author",
+    )

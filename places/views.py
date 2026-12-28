@@ -5,14 +5,15 @@ from rest_framework.throttling import ScopedRateThrottle
 
 from .models import City
 from .pagination import EstablishmentPagination, ReviewPagination
-from .selectors import establishment_reviews, public_establishments
+from .permissions import IsAuthorOrReadOnly
+from .selectors import establishment_reviews, public_establishments, public_reviews
 from .serializers import (
     CitySerializer,
     EstablishmentFilterSerializer,
     EstablishmentSerializer,
     ReviewSerializer,
 )
-from .services import create_review
+from .services import create_review, delete_review, update_review
 
 
 class CityListView(generics.ListAPIView):
@@ -79,3 +80,20 @@ class EstablishmentReviewListView(generics.ListCreateAPIView):
         serializer.instance = create_review(
             self.request.user, self.kwargs["pk"], **serializer.validated_data
         )
+
+
+class ReviewDetailView(generics.RetrieveUpdateDestroyAPIView):
+    """Change or delete a review: only its author can do it"""
+
+    serializer_class = ReviewSerializer
+    permission_classes = (IsAuthenticatedOrReadOnly, IsAuthorOrReadOnly)
+    http_method_names = ("patch", "delete", "options")
+
+    def get_queryset(self):
+        return public_reviews()
+
+    def perform_update(self, serializer):
+        update_review(serializer.instance, **serializer.validated_data)
+
+    def perform_destroy(self, instance):
+        delete_review(instance)

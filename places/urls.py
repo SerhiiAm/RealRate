@@ -5,6 +5,7 @@ from .views import (
     EstablishmentDetailView,
     EstablishmentListView,
     EstablishmentReviewListView,
+    ReviewDetailView,
 )
 
 app_name = "places"
@@ -23,4 +24,5 @@ urlpatterns = [
         EstablishmentReviewListView.as_view(),
         name="establishment-review-list",
     ),
+    path("reviews/<int:pk>/", ReviewDetailView.as_view(), name="review-detail"),
 ]
