@@ -3,6 +3,16 @@ import pytest
 from config.celery import app as celery_app
 
 
+@pytest.fixture(scope="session")
+def django_db_setup(django_db_setup, django_db_blocker):
+    """Tests start without the establishments added by a data migration."""
+    # Imported here: Django is not set up yet when this file is loaded
+    from places.models import Establishment
+
+    with django_db_blocker.unblock():
+        Establishment.objects.all().delete()
+
+
 @pytest.fixture(autouse=True)
 def celery_runs_tasks_immediately():
     """Tests don't need Redis or a worker: .delay() runs the task right away.

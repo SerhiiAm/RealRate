@@ -1,6 +1,12 @@
 from django.urls import path
 
-from .views import CityListView, EstablishmentDetailView, EstablishmentListView
+from .views import (
+    CityListView,
+    EstablishmentDetailView,
+    EstablishmentListView,
+    EstablishmentReviewListView,
+    ReviewDetailView,
+)
 
 app_name = "places"
 
@@ -13,4 +19,10 @@ urlpatterns = [
         EstablishmentDetailView.as_view(),
         name="establishment-detail",
     ),
+    path(
+        "establishments/<int:pk>/reviews/",
+        EstablishmentReviewListView.as_view(),
+        name="establishment-review-list",
+    ),
+    path("reviews/<int:pk>/", ReviewDetailView.as_view(), name="review-detail"),
 ]
