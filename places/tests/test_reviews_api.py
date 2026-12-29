@@ -1,15 +1,19 @@
 import re
+import threading
+import time
 from datetime import UTC, datetime
 
 import pytest
 from django.contrib.auth import get_user_model
 from django.core.cache import cache
 from django.core.files.base import ContentFile
+from django.db import connection
 from django.utils.dateparse import parse_datetime
 from rest_framework.test import APIClient
 from rest_framework_simplejwt.tokens import AccessToken
 
-from places.models import Review
+from places.models import City, Review
+from places.services import update_review
 from places.tests.factories import image_bytes, make_establishment, make_review
 from users.tests.errors import error, invalid_input
 
@@ -406,6 +410,91 @@ def test_edit_with_a_wrong_score_changes_nothing(review, author):
     assert response.status_code == 400
     assert response.json() == invalid_input({"comfort": [TOO_BIG]})
     assert saved(review) == before
+
+
+# --- editing at the same time as another request ---
+
+
+@pytest.fixture
+def race_review(transactional_db):
+    # Not the kyiv fixture: tests with real transactions empty the database,
+    # so the cities from the migration may be gone
+    city, _ = City.objects.get_or_create(name="Київ")
+    return make_review(make_establishment(city), make_user("ivan@mail.com"), 3)
+
+
+@pytest.fixture
+def saving(monkeypatch):
+    """Makes saving a review slow; the event is set when a save has begun."""
+    begun = threading.Event()
+    original = Review.save
+
+    def slow_save(self, *args, **kwargs):
+        begun.set()
+        time.sleep(0.3)
+        original(self, *args, **kwargs)
+
+    monkeypatch.setattr(Review, "save", slow_save)
+    return begun
+
+
+def patch_in_thread(review, data, answers):
+    def worker():
+        try:
+            client = client_of(review.author)
+            response = client.patch(detail_url(review.pk), data, format="json")
+            answers.append(response)
+        finally:
+            connection.close()
+
+    thread = threading.Thread(target=worker)
+    thread.start()
+    return thread
+
+
+def test_two_edits_at_once_are_both_saved(race_review, saving):
+    answers = []
+    first = patch_in_thread(race_review, {"comfort": 5}, answers)
+    assert saving.wait(timeout=5)
+    second = patch_in_thread(race_review, {"description": "Нове"}, answers)
+    first.join()
+    second.join()
+
+    assert [response.status_code for response in answers] == [200, 200]
+    race_review.refresh_from_db()
+    assert race_review.comfort == 5
+    assert race_review.description == "Нове"
+    # The second answer already shows the change of the first one
+    assert answers[1].json()["comfort"] == 5
+
+
+def test_review_deleted_during_an_edit_stays_deleted(race_review, saving):
+    answers = []
+    edit = patch_in_thread(race_review, {"comfort": 5}, answers)
+    assert saving.wait(timeout=5)
+    deleted = client_of(race_review.author).delete(detail_url(race_review.pk))
+    edit.join()
+
+    assert answers[0].status_code == 200
+    assert deleted.status_code == 204
+    assert not Review.objects.exists()
+
+
+def test_edit_of_a_just_deleted_review_is_not_found(review, author, monkeypatch):
+    # Deleted after the view has found the review and before it is changed
+    def delete_first(review, **fields):
+        Review.objects.filter(pk=review.pk).delete()
+        return update_review(review, **fields)
+
+    monkeypatch.setattr("places.views.update_review", delete_first)
+
+    response = client_of(author).patch(
+        detail_url(review.pk), {"comfort": 5}, format="json"
+    )
+
+    assert response.status_code == 404
+    assert response.json() == NOT_FOUND
+    assert not Review.objects.exists()
 
 
 # --- deleting ---

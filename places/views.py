@@ -95,7 +95,9 @@ class ReviewDetailView(generics.RetrieveUpdateDestroyAPIView):
         return public_reviews()
 
     def perform_update(self, serializer):
-        update_review(serializer.instance, **serializer.validated_data)
+        serializer.instance = update_review(
+            serializer.instance, **serializer.validated_data
+        )
 
     def perform_destroy(self, instance):
         delete_review(instance)
