@@ -151,10 +151,10 @@ def test_database_rejects_same_email_in_other_case():
         User.objects.create(email="olga@mail.com")
 
 
-def test_login_ignores_email_case():
+def test_login_ignores_email_case(rf):
     user = User.objects.create_user("admin@mail.com", PASSWORD)
 
-    assert authenticate(email="ADMIN@Mail.com", password=PASSWORD) == user
+    assert authenticate(rf.post("/"), email="ADMIN@Mail.com", password=PASSWORD) == user
 
 
 def test_clean_lowercases_whole_email():

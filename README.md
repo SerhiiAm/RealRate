@@ -20,6 +20,7 @@ list with filters and pages, details); reviews and ratings of establishments.
 - Argon2 (password hashing)
 - WhiteNoise (static files)
 - Celery + Redis (background jobs: sending emails)
+- django-axes (limit of failed logins to the admin panel)
 - drf-spectacular (Swagger API docs)
 - pytest + pytest-django (tests)
 - Black (formatter), Ruff (linter)
@@ -166,6 +167,14 @@ Server errors (`500`) and unknown URLs (`404`) are not in this format.
 - Access to the admin panel (`/admin/`) depends only on the role: `admin` has
   full access, `user` has none.
 - `createsuperuser` always creates a user with role `admin`.
+- After 5 failed logins to the admin panel from one IP, logging in there from
+  that IP is closed for 15 minutes (`429`), even with the right password.
+  Failures with different emails count together; a successful login resets
+  the count.
+- This limit and the API login limit are separate: failures in one don't
+  count in the other.
+- Another admin can unlock an IP earlier: delete its records in the admin
+  panel, `Axes` → access attempts.
 - An admin can change other users' role and active status in the admin panel,
   but not their own (so nobody locks themselves out).
 

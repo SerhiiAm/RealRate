@@ -494,6 +494,25 @@ argon2 = ["argon2-cffi (>=23.1.0)"]
 bcrypt = ["bcrypt (>=4.1.1)"]
 
 [[package]]
+name = "django-axes"
+version = "9.1.1"
+description = "Keep track of failed login attempts in Django-powered sites."
+optional = false
+python-versions = ">=3.11"
+groups = ["main"]
+files = [
+    {file = "django_axes-9.1.1-py3-none-any.whl", hash = "sha256:bda42845fddfa55aa58f0b5bba0b9d3aecb229e17fc4bd45e6b8ff5030f2043a"},
+    {file = "django_axes-9.1.1.tar.gz", hash = "sha256:84085f5eec31e5950ccf936e2544bfeada1b1830f991b0cfc9d98bdfaffdd835"},
+]
+
+[package.dependencies]
+asgiref = ">=3.6.0"
+django = ">=5.2"
+
+[package.extras]
+ipware = ["django-ipware (>=3)"]
+
+[[package]]
 name = "django-cors-headers"
 version = "4.9.0"
 description = "django-cors-headers is a Django application for handling the server headers required for Cross-Origin Resource Sharing (CORS)."
@@ -1621,4 +1640,4 @@ brotli = ["brotli"]
 [metadata]
 lock-version = "2.1"
 python-versions = ">=3.13,<4.0"
-content-hash = "7b93db8b7f88afbab9b3594e1fb84ec67fd310cd18895e52e4ba16f6f1b02c9f"
+content-hash = "8c142e7bf831c6dd7fb5e3c556e923e3311c8d79d006a5b83641070a1691fd82"

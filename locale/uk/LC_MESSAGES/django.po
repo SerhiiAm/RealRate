@@ -7,7 +7,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: PACKAGE VERSION\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-28 21:11+0100\n"
+"POT-Creation-Date: 2026-12-29 21:29+0100\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -55,6 +55,10 @@ msgstr "Завантажте зображення у форматі JPEG, PNG а
 #: config/photos.py:29
 msgid "The photo must be at most 5 MB"
 msgstr "Розмір фото — не більше 5 МБ"
+
+#: config/settings.py:165
+msgid "Too many login attempts. Try again in 15 minutes"
+msgstr "Забагато спроб входу. Спробуйте через 15 хвилин"
 
 #: places/admin.py:28
 #, python-format
@@ -141,7 +145,7 @@ msgstr "Такий заклад за цією адресою вже існує."
 msgid "The city selected is not active. Please select a different city."
 msgstr "Обране місто неактивне. Оберіть інше місто."
 
-#: places/models.py:101 places/models.py:106 users/admin.py:58
+#: places/models.py:101 places/models.py:106 users/admin.py:63
 #: users/models.py:82
 msgid "photo"
 msgstr "фото"
@@ -190,19 +194,19 @@ msgstr "відгук"
 msgid "reviews"
 msgstr "відгуки"
 
-#: users/admin.py:15
+#: users/admin.py:20
 msgid "Remove photo"
 msgstr "Видалити фото"
 
-#: users/admin.py:30
+#: users/admin.py:35
 msgid "Personal info"
 msgstr "Особиста інформація"
 
-#: users/admin.py:33
+#: users/admin.py:38
 msgid "Permissions"
 msgstr "Права доступу"
 
-#: users/admin.py:34
+#: users/admin.py:39
 msgid "Important dates"
 msgstr "Важливі дати"
 
@@ -395,7 +399,7 @@ msgstr "Новий пароль має відрізнятися від пото�
 msgid "The link is invalid or expired"
 msgstr "Посилання недійсне або застаріле"
 
-#: users/tokens.py:25
+#: users/tokens.py:26
 msgid "Invalid or expired refresh token"
 msgstr "Refresh-токен недійсний або прострочений"
 

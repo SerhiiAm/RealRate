@@ -14,6 +14,8 @@ import os
 from datetime import timedelta
 from pathlib import Path
 
+from django.utils.translation import gettext_lazy as _
+
 from config.email import build_mailers
 from config.env import env_list
 
@@ -64,6 +66,7 @@ INSTALLED_APPS = [
     "rest_framework",
     "rest_framework_simplejwt.token_blacklist",
     "drf_spectacular",
+    "axes",
     "users",
     "places",
 ]
@@ -81,6 +84,8 @@ MIDDLEWARE = [
     "django.contrib.auth.middleware.AuthenticationMiddleware",
     "django.contrib.messages.middleware.MessageMiddleware",
     "django.middleware.clickjacking.XFrameOptionsMiddleware",
+    # Shows the "too many attempts" page of the admin login; must be the last
+    "axes.middleware.AxesMiddleware",
 ]
 
 ROOT_URLCONF = "config.urls"
@@ -144,6 +149,31 @@ PASSWORD_HASHERS = [
 
 # Custom user model: login by email instead of username
 AUTH_USER_MODEL = "users.User"
+
+AUTHENTICATION_BACKENDS = [
+    # First: stops a locked out visitor before the password is checked
+    "axes.backends.AxesStandaloneBackend",
+    "django.contrib.auth.backends.ModelBackend",
+]
+
+
+# Limit of failed logins to the admin panel (django-axes)
+# https://django-axes.readthedocs.io/en/latest/4_configuration.html
+
+AXES_FAILURE_LIMIT = 5
+AXES_COOLOFF_TIME = timedelta(minutes=15)
+AXES_COOLOFF_MESSAGE = _("Too many login attempts. Try again in 15 minutes")
+# By IP, not by email: else anyone could lock an admin out on purpose
+AXES_LOCKOUT_PARAMETERS = ["ip_address"]
+AXES_CLIENT_IP_CALLABLE = "users.admin_login.client_ip"
+# Only the admin panel: the API login has its own limit (see "login" below)
+AXES_ONLY_ADMIN_SITE = True
+AXES_HANDLER = "users.admin_login.AdminLoginHandler"
+AXES_RESET_ON_SUCCESS = True
+# Trying again while locked out doesn't start the 15 minutes again
+AXES_RESET_COOL_OFF_ON_FAILURE_DURING_LOCKOUT = False
+# Don't keep a history of successful logins (emails and IPs)
+AXES_DISABLE_ACCESS_LOG = True
 
 
 # Internationalization

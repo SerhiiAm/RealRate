@@ -1,3 +1,4 @@
+from axes.models import AccessFailureLog, AccessLog
 from django import forms
 from django.contrib import admin
 from django.contrib.auth.admin import UserAdmin as BaseUserAdmin
@@ -7,6 +8,10 @@ from django.utils.translation import gettext_lazy as _
 
 from . import services
 from .models import User
+
+# Always empty with our AXES_* settings. "Access attempts" stays: deleting a
+# record there unlocks the visitor before the 15 minutes end
+admin.site.unregister([AccessFailureLog, AccessLog])
 
 
 class UserChangeForm(BaseUserChangeForm):
