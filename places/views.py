@@ -63,6 +63,8 @@ class EstablishmentReviewListView(generics.ListCreateAPIView):
     throttle_classes = (ScopedRateThrottle,)
     throttle_scope = "reviews"
 
+    # Reading is public: an old token must not give 401, and only adding
+    # reviews is limited
     def get_authenticators(self):
         if self.request is not None and self.request.method == "GET":
             return ()
