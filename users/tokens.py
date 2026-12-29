@@ -7,6 +7,7 @@ operations on one user's tokens run one after another, and since the lock is
 always the same (the user row), they can't deadlock.
 """
 
+from django.conf import settings
 from django.db import transaction
 from django.utils.translation import gettext_lazy as _
 from rest_framework.exceptions import AuthenticationFailed
@@ -23,6 +24,9 @@ from .verification import verification_required
 Reason = RefreshTokenRevocation.Reason
 
 INVALID_REFRESH_MESSAGE = _("Invalid or expired refresh token")
+
+# When the user logged in (Unix time); copied to every next refresh token
+LOGIN_AT_CLAIM = "login_at"
 
 
 def _invalid_refresh():
@@ -103,13 +107,29 @@ def revoke_all_refresh_tokens(user_id, reason):
         )
 
 
+def _next_refresh_token(user, old):
+    """A new refresh token of the same session.
+
+    It lives as long as any other, but not longer than SESSION_LIFETIME
+    after the login: then the user has to enter the password again.
+    """
+    new = RefreshToken.for_user(user)
+    # The first token of a session has no claim: it was issued at the login
+    login_at = old.get(LOGIN_AT_CLAIM, old["iat"])
+    session_end = login_at + int(settings.SESSION_LIFETIME.total_seconds())
+    new[LOGIN_AT_CLAIM] = login_at
+    new["exp"] = min(new["exp"], session_end)
+    return new
+
+
 def rotate_refresh_token(raw_token):
     """Exchange a refresh token for a new pair; revoke the old one.
 
     Reuse of a token that was already exchanged means it was stolen:
     all sessions of the user are ended (the thief's and the owner's).
     """
-    outstanding = _get_outstanding(_decode(raw_token))
+    old = _decode(raw_token)
+    outstanding = _get_outstanding(old)
 
     with transaction.atomic():
         user = _lock_user(outstanding.user_id)
@@ -119,7 +139,7 @@ def rotate_refresh_token(raw_token):
         # on the server, then it was turned on
         if revocation is None and user.is_active and not verification_required(user):
             _revoke(outstanding, Reason.ROTATED)
-            new = RefreshToken.for_user(user)
+            new = _next_refresh_token(user, old)
             return {"access": str(new.access_token), "refresh": str(new)}
 
     if revocation is not None and revocation.reason == Reason.ROTATED:

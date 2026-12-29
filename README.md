@@ -243,6 +243,11 @@ Server errors (`500`) and unknown URLs (`404`) are not in this format.
   the right password.
 - Refresh: send the refresh token, get a new pair. A refresh token works
   only once: after it is exchanged, it stops working.
+- A refresh token lives 3 days, but refreshing can continue a session for at
+  most 14 days after the login. Then refresh answers `401`, code
+  `invalid_refresh_token`, and the user logs in with the password again. Every
+  login (also email verification and password change) starts new 14 days;
+  each device has its own.
 - Sending an already exchanged refresh token again is treated as theft:
   all sessions of that user are ended, the user has to log in again.
   Two refreshes with the same token at the same moment (e.g. two browser

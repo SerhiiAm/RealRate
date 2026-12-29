@@ -319,6 +319,10 @@ SIMPLE_JWT = {
     # view; our register/login views set last_login themselves.
 }
 
+# How long a session can be continued by refreshing, counted from the login.
+# Without it a stolen refresh token could be refreshed forever.
+SESSION_LIFETIME = timedelta(days=14)
+
 
 # API docs (drf-spectacular)
 # https://drf-spectacular.readthedocs.io/en/latest/settings.html

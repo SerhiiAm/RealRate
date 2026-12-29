@@ -13,7 +13,7 @@ from rest_framework_simplejwt.token_blacklist.models import (
 )
 from rest_framework_simplejwt.tokens import AccessToken, RefreshToken
 
-from users import tokens
+from users import services, tokens
 from users.models import RefreshTokenRevocation, User
 from users.tests.errors import error, invalid_input
 
@@ -76,6 +76,62 @@ def test_new_refresh_token_can_be_refreshed_again(api_client, user):
     response = post_refresh(api_client, first)
 
     assert response.status_code == 200
+
+
+def refresh_of_session(user, login_age):
+    """A refresh token of a session that was already refreshed before."""
+    token = RefreshToken.for_user(user)
+    token["login_at"] = token["iat"] - int(login_age.total_seconds())
+    return token
+
+
+def exchange(client, raw_token):
+    return RefreshToken(post_refresh(client, raw_token).json()["refresh"])
+
+
+def lifetime(token):
+    return timedelta(seconds=token["exp"] - token["iat"])
+
+
+@pytest.mark.django_db
+def test_login_time_is_kept_through_refreshes(api_client, user):
+    first = RefreshToken.for_user(user)
+    first["iat"] -= 24 * 60 * 60  # logged in a day ago
+
+    second = exchange(api_client, str(first))
+    third = exchange(api_client, str(second))
+
+    assert second["login_at"] == first["iat"]
+    assert third["login_at"] == first["iat"]
+
+
+@pytest.mark.django_db
+def test_refresh_token_lives_3_days_while_session_is_young(api_client, user):
+    old = refresh_of_session(user, timedelta(days=10))
+
+    new = exchange(api_client, str(old))
+
+    # iat and exp are set one after another: they may differ by a second
+    assert abs(lifetime(new) - timedelta(days=3)) <= timedelta(seconds=1)
+
+
+@pytest.mark.django_db
+def test_refresh_token_does_not_outlive_14_days_after_login(api_client, user):
+    old = refresh_of_session(user, timedelta(days=13))
+
+    new = exchange(api_client, str(old))
+
+    assert new["exp"] == old["login_at"] + 14 * 24 * 60 * 60
+
+
+@pytest.mark.django_db
+def test_new_login_starts_new_14_days(api_client, user):
+    refresh_of_session(user, timedelta(days=13))  # an old session of the user
+    login = RefreshToken(services.log_in(user)["refresh"])
+
+    new = exchange(api_client, str(login))
+
+    assert new["login_at"] == login["iat"]
 
 
 @pytest.mark.django_db
