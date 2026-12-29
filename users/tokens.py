@@ -79,8 +79,8 @@ def revoke_all_refresh_tokens(user_id, reason):
 
     reason: REUSE_DETECTED (theft), PASSWORD_RESET or PASSWORD_CHANGED.
     Only ROTATED tokens count as theft when sent again (see
-    rotate_refresh_token), so a token revoked here never ends sessions
-    created later.
+    rotate_refresh_token and revoke_refresh_token), so a token revoked here
+    never ends sessions created later.
 
     Bulk inserts: the number of queries doesn't grow with the number of
     sessions. ignore_conflicts skips tokens that already have a row (both
@@ -133,12 +133,19 @@ def rotate_refresh_token(raw_token):
 def revoke_refresh_token(raw_token):
     """Logout: revoke this refresh token only; other sessions stay.
 
-    Idempotent: an already revoked token (double click, retry, a token that
-    was already exchanged) is left as is and is NOT treated as a theft.
+    Idempotent: a token that was already logged out (double click, retry) or
+    revoked by a password reset or change is left as is.
+
+    A token that was already exchanged means someone else has refreshed the
+    session: all sessions of the user are ended, as in rotate_refresh_token.
+    No error here: the user wanted to log out and is logged out.
     """
     outstanding = _get_outstanding(_decode(raw_token))
 
     with transaction.atomic():
         _lock_user(outstanding.user_id)
-        if _get_revocation(outstanding) is None:
+        revocation = _get_revocation(outstanding)
+        if revocation is None:
             _revoke(outstanding, Reason.LOGOUT)
+        elif revocation.reason == Reason.ROTATED:
+            revoke_all_refresh_tokens(outstanding.user_id, Reason.REUSE_DETECTED)

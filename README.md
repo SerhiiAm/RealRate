@@ -249,6 +249,10 @@ Server errors (`500`) and unknown URLs (`404`) are not in this format.
   tabs) count as this too, so only one refresh may run at a time.
 - Logout: send the refresh token, it stops working; other devices stay
   logged in. Logging out again with the same token is not an error (`204`).
+- Logging out with an already exchanged refresh token is treated as theft too:
+  all sessions of that user are ended, the answer is still `204`. So the
+  frontend must not log out while a refresh is running: it waits for the new
+  refresh token and sends that one.
 - The access token can't be revoked: after logout it still works until it
   expires (max 15 minutes), so the frontend must delete both tokens.
 - If the refresh token can't be used (expired, already used, logged out,
