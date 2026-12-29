@@ -76,7 +76,7 @@ MIDDLEWARE = [
     # CORS headers: must be above every middleware that can answer by itself
     # (WhiteNoise, CommonMiddleware), else those answers miss the headers
     "corsheaders.middleware.CorsMiddleware",
-    # Serves static files (admin CSS/JS, Swagger UI) without Nginx
+    # Serves static files (admin CSS/JS) without Nginx
     "whitenoise.middleware.WhiteNoiseMiddleware",
     "django.contrib.sessions.middleware.SessionMiddleware",
     "django.middleware.common.CommonMiddleware",

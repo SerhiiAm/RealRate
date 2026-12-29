@@ -12,11 +12,11 @@ def validate_email_domain(value):
     """Reject emails without a real domain.
 
     Django's EmailValidator accepts `x@localhost` and `x@[127.0.0.1]`.
-    Other bad formats (no @, bad domain) are left to Django's validator,
-    so only one error is shown.
+    Other bad formats (no @, a domain without a dot) are left to Django's
+    validator, so only one error is shown.
     """
     _local, at, domain = value.rpartition("@")
-    if at and ("." not in domain or domain.startswith("[")):
+    if at and (domain == "localhost" or domain.startswith("[")):
         raise ValidationError(EMAIL_INVALID_MESSAGE, code="invalid")
 
 

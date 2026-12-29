@@ -120,7 +120,9 @@ def test_email_domain_rejects_no_real_domain(email):
         "ivan@mail.com",
         "io@i.ua",  # short real email
         "ivan@пошта.укр",  # Cyrillic domain is a real domain
-        "abc",  # no @: left to Django's validator, so only one error is shown
+        # Left to Django's validator, so only one error is shown
+        "abc",
+        "x@abc",
     ],
 )
 def test_email_domain_accepts_others(email):
@@ -131,7 +133,9 @@ def test_email_domain_accepts_others(email):
     ("email", "message"),
     [
         ("x@localhost", EMAIL_MESSAGE),  # our validator
-        ("abc", "Введіть коректну адресу електронної пошти."),  # Django's validator
+        # Django's validator
+        ("abc", "Введіть коректну адресу електронної пошти."),
+        ("x@abc", "Введіть коректну адресу електронної пошти."),
     ],
 )
 def test_user_email_field_shows_one_error(email, message):

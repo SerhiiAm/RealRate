@@ -138,6 +138,7 @@ def test_register_accepts_and_normalizes(api_client, changes, field, stored):
         ({"email": None}, {"email": [EMAIL_REQUIRED]}),
         ({"email": "abc"}, {"email": [EMAIL_INVALID]}),
         ({"email": "x@localhost"}, {"email": [EMAIL_INVALID]}),
+        ({"email": "x@abc"}, {"email": [EMAIL_INVALID]}),  # one error, not two
         (
             {"email": "a" * 246 + "@mail.com"},
             {"email": [("max_length", EMAIL_INVALID[1])]},

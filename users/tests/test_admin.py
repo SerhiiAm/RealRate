@@ -42,6 +42,16 @@ def test_admin_cannot_change_own_role_or_active_status(rf, admin_user):
     assert "is_active" in other_fields
 
 
+def test_admin_index_shows_users_section_in_ukrainian(admin_client):
+    response = admin_client.get(reverse("admin:index"))
+
+    section = next(
+        app for app in response.context["app_list"] if app["app_label"] == "users"
+    )
+    assert section["name"] == "Користувачі"
+    assert [model["name"] for model in section["models"]] == ["Користувачі"]
+
+
 def test_admin_change_page_opens(admin_client, admin_user):
     url = reverse("admin:users_user_change", args=[admin_user.pk])
 
