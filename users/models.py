@@ -87,6 +87,8 @@ class User(AbstractUser):
     objects = UserManager()
 
     class Meta:
+        verbose_name = _("user")
+        verbose_name_plural = _("users")
         constraints = [
             models.UniqueConstraint(
                 Lower("email"),
@@ -147,6 +149,10 @@ class RefreshTokenRevocation(models.Model):
     )
     reason = models.CharField(max_length=20, choices=Reason.choices)
     revoked_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        verbose_name = _("refresh token revocation")
+        verbose_name_plural = _("refresh token revocations")
 
     def __str__(self):
         return f"{self.token.jti}: {self.reason}"
