@@ -20,6 +20,7 @@ list with filters and pages, details); reviews and ratings of establishments.
 - Argon2 (password hashing)
 - WhiteNoise (static files)
 - Celery + Redis (background jobs: sending emails)
+- django-axes (limit of failed logins to the admin panel)
 - drf-spectacular (Swagger API docs)
 - pytest + pytest-django (tests)
 - Black (formatter), Ruff (linter)
@@ -166,6 +167,14 @@ Server errors (`500`) and unknown URLs (`404`) are not in this format.
 - Access to the admin panel (`/admin/`) depends only on the role: `admin` has
   full access, `user` has none.
 - `createsuperuser` always creates a user with role `admin`.
+- After 5 failed logins to the admin panel from one IP, logging in there from
+  that IP is closed for 15 minutes (`429`), even with the right password.
+  Failures with different emails count together; a successful login resets
+  the count.
+- This limit and the API login limit are separate: failures in one don't
+  count in the other.
+- Another admin can unlock an IP earlier: delete its records in the admin
+  panel, `Axes` → access attempts.
 - An admin can change other users' role and active status in the admin panel,
   but not their own (so nobody locks themselves out).
 
@@ -243,12 +252,21 @@ Server errors (`500`) and unknown URLs (`404`) are not in this format.
   the right password.
 - Refresh: send the refresh token, get a new pair. A refresh token works
   only once: after it is exchanged, it stops working.
+- A refresh token lives 3 days, but refreshing can continue a session for at
+  most 14 days after the login. Then refresh answers `401`, code
+  `invalid_refresh_token`, and the user logs in with the password again. Every
+  login (also email verification and password change) starts new 14 days;
+  each device has its own.
 - Sending an already exchanged refresh token again is treated as theft:
   all sessions of that user are ended, the user has to log in again.
   Two refreshes with the same token at the same moment (e.g. two browser
   tabs) count as this too, so only one refresh may run at a time.
 - Logout: send the refresh token, it stops working; other devices stay
   logged in. Logging out again with the same token is not an error (`204`).
+- Logging out with an already exchanged refresh token is treated as theft too:
+  all sessions of that user are ended, the answer is still `204`. So the
+  frontend must not log out while a refresh is running: it waits for the new
+  refresh token and sends that one.
 - The access token can't be revoked: after logout it still works until it
   expires (max 15 minutes), so the frontend must delete both tokens.
 - If the refresh token can't be used (expired, already used, logged out,

@@ -197,6 +197,9 @@ class LogoutView(PublicAuthViewMixin, generics.GenericAPIView):
     No access token needed (it may already be expired). The access token
     can't be revoked and stays valid until it expires (max 15 minutes),
     so the frontend must delete both tokens. Calling it again returns 204 too.
+
+    An already exchanged refresh token ends all sessions of the user (it
+    means the token was stolen); the answer is still 204.
     """
 
     serializer_class = RefreshSerializer
