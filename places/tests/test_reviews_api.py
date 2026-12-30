@@ -27,6 +27,7 @@ SCORES = {
     "overall_rating": 5,
 }
 NEW_REVIEW = {**SCORES, "description": "Смачна кава"}
+MY_REVIEWS_URL = "/api/users/me/reviews/"
 AUTHOR_PHOTO_URL = re.compile(r"http://testserver/media/users/photos/[0-9a-f]{32}\.jpg")
 
 NOT_FOUND = error("not_found", "Не знайдено.")
@@ -609,3 +610,123 @@ def test_reviews_of_a_switched_off_city_are_hidden(donetsk, author):
     donetsk.is_active = True
     donetsk.save()
     assert shown_ids(APIClient(), review.establishment) == [review.pk]
+
+
+# --- my reviews ---
+
+
+def test_user_sees_their_review_with_its_establishment(establishment, kyiv, author):
+    review = Review.objects.create(
+        establishment=establishment, author=author, **NEW_REVIEW
+    )
+
+    response = client_of(author).get(MY_REVIEWS_URL)
+
+    assert response.status_code == 200
+    body = response.json()
+    shown = body["results"][0]
+    assert body == {
+        "count": 1,
+        "next": None,
+        "previous": None,
+        "results": [
+            {
+                "id": review.pk,
+                "establishment": {
+                    "id": establishment.pk,
+                    "name": "Кавʼярня",
+                    "city": {"id": kyiv.pk, "name": "Київ", "is_active": True},
+                    "address": "вул. Хрещатик, 1",
+                },
+                "service_quality": 1,
+                "customer_service": 2,
+                "value_for_money": 3,
+                "comfort": 4,
+                "overall_rating": 5,
+                "description": "Смачна кава",
+                "created_at": shown["created_at"],
+                "updated_at": shown["updated_at"],
+            }
+        ],
+    }
+    assert parse_datetime(shown["created_at"]) == review.created_at
+    assert parse_datetime(shown["updated_at"]) == review.updated_at
+
+
+def test_my_reviews_are_only_mine_and_newest_first(kyiv, review, author, other_user):
+    neighbour = make_establishment(kyiv, name="Сусід")
+    newer = make_review(neighbour, author, 5)
+    make_review(neighbour, other_user, 5)
+
+    body = client_of(author).get(MY_REVIEWS_URL).json()
+
+    assert [item["id"] for item in body["results"]] == [newer.pk, review.pk]
+
+
+def test_user_without_reviews_has_an_empty_list(review, other_user):
+    response = client_of(other_user).get(MY_REVIEWS_URL)
+
+    assert response.status_code == 200
+    assert response.json() == {
+        "count": 0,
+        "next": None,
+        "previous": None,
+        "results": [],
+    }
+
+
+@pytest.mark.parametrize(
+    ("make_client", "expected"),
+    [
+        (APIClient, NOT_AUTHENTICATED),
+        (broken_token_client, TOKEN_NOT_VALID),
+    ],
+    ids=["guest", "broken-token"],
+)
+def test_my_reviews_need_a_login(review, make_client, expected):
+    response = make_client().get(MY_REVIEWS_URL)
+
+    assert response.status_code == 401
+    assert response.json() == expected
+
+
+def test_my_reviews_have_pages_of_20(establishment, author):
+    oldest = make_review(establishment, author, 5)
+    for _ in range(20):
+        make_review(establishment, author, 5)
+    client = client_of(author)
+
+    first = client.get(MY_REVIEWS_URL).json()
+    second = client.get(first["next"]).json()
+
+    assert first["count"] == 21
+    assert len(first["results"]) == 20
+    assert [item["id"] for item in second["results"]] == [oldest.pk]
+
+
+def test_my_reviews_of_a_switched_off_city_are_hidden(donetsk, review, author):
+    hidden = make_review(make_establishment(donetsk), author, 5)
+    client = client_of(author)
+
+    body = client.get(MY_REVIEWS_URL).json()
+
+    assert [item["id"] for item in body["results"]] == [review.pk]
+    # The review is back when the city is switched on again
+    donetsk.is_active = True
+    donetsk.save()
+    body = client.get(MY_REVIEWS_URL).json()
+    assert [item["id"] for item in body["results"]] == [hidden.pk, review.pk]
+
+
+def test_number_of_queries_does_not_depend_on_my_reviews(
+    kyiv, author, django_assert_num_queries
+):
+    for number in range(5):
+        make_review(make_establishment(kyiv, name=f"Заклад {number}"), author, 5)
+    client = client_of(author)
+
+    # user of the token + count + reviews with their establishments and cities
+    with django_assert_num_queries(3):
+        response = client.get(MY_REVIEWS_URL)
+
+    assert response.json()["count"] == 5

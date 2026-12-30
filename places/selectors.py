@@ -36,3 +36,8 @@ def public_reviews():
     return Review.objects.filter(establishment__city__is_active=True).select_related(
         "author",
     )
+
+
+def user_reviews(user):
+    """Reviews written by this user, newest first"""
+    return public_reviews().filter(author=user).select_related("establishment__city")

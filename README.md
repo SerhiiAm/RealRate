@@ -425,6 +425,9 @@ API endpoints are documented in Swagger: http://localhost:8000/api/docs/
 - Reviews of establishments of a switched-off city are hidden: reading,
   adding, changing and deleting answer `404`. When the city is switched on
   again, they are back.
+- My reviews: a logged-in user sees only their own ones, newest first, in pages
+  of 20. Each has its establishment (`id`, `name`, `city`, `address`) instead of
+  the author. Those of a switched-off city are not in the list.
 - An admin can only see and delete reviews in the admin panel, not add or
   change them.
 - Deleting a user or an establishment deletes their reviews too.
