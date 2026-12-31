@@ -67,6 +67,19 @@ class ReviewAuthorSerializer(serializers.ModelSerializer):
         )
 
 
+class ReviewEstablishmentSerializer(serializers.ModelSerializer):
+    city = CitySerializer(read_only=True)
+
+    class Meta:
+        model = Establishment
+        fields = (
+            "id",
+            "name",
+            "city",
+            "address",
+        )
+
+
 class ReviewSerializer(serializers.ModelSerializer):
     author = ReviewAuthorSerializer(read_only=True)
 
@@ -75,6 +88,25 @@ class ReviewSerializer(serializers.ModelSerializer):
         fields = (
             "id",
             "author",
+            "service_quality",
+            "customer_service",
+            "value_for_money",
+            "comfort",
+            "overall_rating",
+            "description",
+            "created_at",
+            "updated_at",
+        )
+
+
+class MyReviewSerializer(serializers.ModelSerializer):
+    establishment = ReviewEstablishmentSerializer(read_only=True)
+
+    class Meta:
+        model = Review
+        fields = (
+            "id",
+            "establishment",
             "service_quality",
             "customer_service",
             "value_for_money",
